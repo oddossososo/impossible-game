@@ -45,7 +45,7 @@ const TYPES=[
 ];
 let level=1,deaths=0,seed=0x5245444c,maze=[],path=[],player={x:1.5,y:1.5},hazards=[],shards=[],turns=[],rail=0,clock=0,started=false,infinite=false,noClip=false,tas=false,tasIndex=0,keys=new Set(),clicks=[],cpsDone=false,cpsAt=0,acc=0,last=0,toast='',toastUntil=0;
 const keymatButtons=[...document.querySelectorAll('.keycap')];
-let tasKey='';
+let tasKey='',tasClickClock=0;
 function paintKey(code,on,source='human'){
  const el=keymatButtons.find(b=>b.dataset.code===code);if(!el)return;
  el.classList.toggle('active',on&&source==='human');el.classList.toggle('tas-active',on&&source==='tas');
@@ -68,7 +68,7 @@ function findPath(){
 }
 function generate(){
  rand=rng((seed+level*104729)>>>0);path=findPath();maze=Array.from({length:ROWS},()=>Array(COLS).fill(1));for(const p of path)maze[p.y][p.x]=0;
- player={x:path[0].x+.5,y:path[0].y+.5};rail=0;tas=false;tasIndex=0;keys.clear();cpsDone=false;clicks=[];cpsAt=Math.max(4,Math.floor(path.length*.53));
+ player={x:path[0].x+.5,y:path[0].y+.5};rail=0;tas=false;tasIndex=0;tasClickClock=0;keys.clear();cpsDone=false;clicks=[];cpsAt=Math.max(4,Math.floor(path.length*.53));
  turns=[];for(let i=1;i<path.length-1;i++){const a=path[i-1],b=path[i],c=path[i+1];if(b.x-a.x!==c.x-b.x||b.y-a.y!==c.y-b.y)turns.push({x:b.x+.5,y:b.y+.5,index:i,passed:false})}
  const d=difficulty(),usable=path.map((p,i)=>({p,i})).filter(o=>o.i>2&&o.i<path.length-3);hazards=[];
  const count=Math.min(d.hazards,usable.length);for(let n=0;n<count;n++){const slot=Math.floor((n+1)*(usable.length-1)/(count+1)),o=usable[slot],spec=TYPES[n%TYPES.length];hazards.push({name:spec[0],glyph:spec[1],color:spec[2],period:spec[3]*d.period,open:spec[4]*d.window,phase:rand(),x:o.p.x+.5,y:o.p.y+.5,index:o.i,r:.31,locked:false,entered:false,committed:false,passed:false})}
@@ -102,8 +102,12 @@ function hazardStep(){
 }
 function tick(dt){
  clock+=dt;
- if(!cpsDone&&rail>=cpsAt&&!tas){return}
- if(tas&&!cpsDone&&rail>=cpsAt)cpsDone=true;
+ if(!cpsDone&&rail>=cpsAt){
+  if(!tas)return;
+  tasClickClock+=dt;
+  while(tasClickClock>=.11&&!cpsDone){tasClickClock-=.11;clickGate()}
+  if(!cpsDone)return;
+ }
  let dx=0,dy=0;
  if(tas){
   const target=path[tasIndex+1];if(!target){tas=false;clearKeymat()}
@@ -135,7 +139,7 @@ function draw(){
  for(const t of turns){ctx.save();ctx.translate(t.x*TILE,t.y*TILE);ctx.strokeStyle=t.passed?'#4be0a7':'#bb85ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,9,0,Math.PI*2);ctx.stroke();ctx.restore()}
  if(!cpsDone){const p=path[cpsAt];if(p){ctx.save();ctx.translate((p.x+.5)*TILE,(p.y+.5)*TILE);ctx.strokeStyle='#ffe07b';ctx.lineWidth=4;ctx.shadowColor='#ffe07b';ctx.shadowBlur=15;ctx.beginPath();ctx.arc(0,0,20,0,Math.PI*2);ctx.stroke();ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillStyle='#ffe07b';ctx.fillText('9 CPS',0,4);ctx.restore()}}
  ctx.save();ctx.translate(player.x*TILE,player.y*TILE);ctx.shadowColor='#ff5268';ctx.shadowBlur=22;ctx.fillStyle='#ff405b';ctx.fillRect(-PLAYER_R*TILE,-PLAYER_R*TILE,PLAYER_R*TILE*2,PLAYER_R*TILE*2);ctx.strokeStyle='#ffd5db';ctx.lineWidth=2;ctx.strokeRect(-9,-9,18,18);ctx.restore();
- if(!cpsDone&&rail>=cpsAt){ctx.fillStyle='#ffe07b';ctx.font='bold 17px system-ui';ctx.fillText('CLICK 9 TIMES IN 1 SECOND',18,28)}
+ if(!cpsDone&&rail>=cpsAt){ctx.fillStyle='#ffe07b';ctx.font='bold 17px system-ui';ctx.fillText((tas?'TAS CPS ':'CLICK ')+Math.min(clicks.length,9)+'/9 IN 1 SECOND',18,28)}
  if(toast&&clock<toastUntil){ctx.fillStyle='#4be0a7';ctx.font='bold 16px system-ui';ctx.fillText(toast,18,52)}
 }
 function buildTas(){noClip=false;$('noclip').textContent='NO-CLIP: OFF';$('noclip').classList.remove('active');keys.clear();clearKeymat();tas=true;tasIndex=0;begin();$('admin').hidden=true}
