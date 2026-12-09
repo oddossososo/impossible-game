@@ -9,14 +9,14 @@
 </head>
 <body><main>
 <header><div><div class="sub">A precision maze challenge</div><h1>RED<span>LINE</span></h1></div><div class="stats"><div class="pill">LEVEL <b id="level">1</b></div><div class="pill">SHARDS <b id="shards">0/0</b></div><div class="pill">RESTARTS <b id="deaths">0</b></div></div></header>
-<div class="frame"><div class="canvas-wrap"><canvas id="game" width="900" height="660" aria-label="Redline precision maze game"></canvas><section class="admin" id="adminPanel" hidden><h3>REDLINE ADMIN</h3><button id="noclipBtn">NO-CLIP: OFF</button><button id="autobeatBtn">AUTOBEAT TAS</button><button class="close" id="adminClose">CLOSE PANEL</button><small>Ctrl + A toggles this panel. Admin controls are local to this browser.</small></section><div class="overlay" id="overlay"><div class="modal"><div class="sub">No mouse. No mercy. No mistakes.</div><h2 id="headline">CHOOSE YOUR RUN</h2><p id="message">Pick a difficulty to see the rules.</p><div class="mode-row" id="difficultyChoices"><button data-difficulty="Easy">EASY</button><button data-difficulty="Medium">MEDIUM</button><button data-difficulty="Hard">HARD</button></div><div class="mode-row"><button class="primary" id="infiniteChoice">INFINITE</button></div><p id="modeNote">The first 100 levels are fixed, built-in HPP challenges. After that, HPP generates endless levels.</p><button class="action" id="start" hidden>START RUN</button></div></div></div></div>
-<div class="below"><div class="keys">ONLY <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> <span class="warning">· ANY MOUSE INPUT = RESTART</span></div><div>Continuous movement · real collision physics · hidden solution path <button class="skip-infinite" id="skipInfinite">SKIP TO INFINITE</button></div></div>
+<div class="frame"><div class="canvas-wrap"><canvas id="game" width="900" height="660" aria-label="Redline precision maze game"></canvas><section class="admin" id="adminPanel" hidden><h3>REDLINE ADMIN</h3><button id="noclipBtn">NO-CLIP: OFF</button><button id="autobeatBtn">AUTOBEAT TAS</button><button class="close" id="adminClose">CLOSE PANEL</button><small>Ctrl + A toggles this panel. No-clip is a debug override; TAS follows the hidden rail with normal collision. Purple pins mark mandatory precision turns.</small></section><div class="overlay" id="overlay"><div class="modal"><div class="sub">No mouse. No mercy. No mistakes.</div><h2 id="headline">CHOOSE YOUR RUN</h2><p id="message">Pick a difficulty to see the rules.</p><div class="mode-row" id="difficultyChoices"><button data-difficulty="Easy">EASY</button><button data-difficulty="Medium">MEDIUM</button><button data-difficulty="Hard">HARD</button></div><div class="mode-row"><button class="primary" id="infiniteChoice">INFINITE</button></div><p id="modeNote">The first 100 levels are fixed, built-in HPP challenges. After that, HPP generates endless levels.</p><button class="action" id="start" hidden>START RUN</button></div></div></div></div>
+<div class="below"><div class="keys">ONLY <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> <span class="warning">· ANY MOUSE INPUT = RESTART</span></div><div>Rail-locked HPP · precision turn pins · real collision physics <button class="skip-infinite" id="skipInfinite">SKIP TO INFINITE</button></div></div>
 </main>
 <script>
 (()=> {
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id);
 const COLS=15,ROWS=11,TILE=60,PLAYER_R=.19,keys=new Set();
-let level=1,restarts=0,maze=[],player={},shards=[],guards=[],hppPath=[],started=false,won=false,last=0,clock=0,runSeed=0x5245444c,noClip=false,tasPath=[],tasRunning=false,tasIndex=0,infiniteMode=false,menuMode=true;
+let level=1,restarts=0,maze=[],player={},shards=[],guards=[],hppPath=[],turnPins=[],railProgress=0,started=false,won=false,last=0,clock=0,runSeed=0x5245444c,noClip=false,tasPath=[],tasRunning=false,tasIndex=0,infiniteMode=false,menuMode=true;
 const keyDirs={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 let rand;
@@ -30,20 +30,17 @@ function generate(){
  // HPP: find and store a complete start-to-exit route before the level is playable.
  hppPath=findCellPath(1,1,COLS-2,ROWS-2);
  if(!hppPath.length)throw new Error('HPP generator produced an unsolved maze');
+ // Turn the hidden polyline into the level itself: every cell not on the line becomes a wall.
+ maze=Array.from({length:ROWS},()=>Array(COLS).fill(1));
+ for(const p of hppPath)maze[p.y][p.x]=0;
+ railProgress=0;
+ turnPins=[];
+ for(let i=1;i<hppPath.length-1;i++){const a=hppPath[i-1],b=hppPath[i],c=hppPath[i+1];const d1=[b.x-a.x,b.y-a.y],d2=[c.x-b.x,c.y-b.y];if(d1[0]!==d2[0]||d1[1]!==d2[1])turnPins.push({x:b.x+.5,y:b.y+.5,passed:false,index:i});}
  const shardCount=Math.min(6+Math.floor(level/2),11),shardCells=[];
  for(let i=1;i<=shardCount;i++){const at=Math.max(1,Math.min(hppPath.length-2,Math.floor(i*(hppPath.length-1)/(shardCount+1))));const p=hppPath[at];if(!shardCells.some(q=>q.x===p.x&&q.y===p.y))shardCells.push({...p,got:false});}
  shards=shardCells;
+ // No speed-spam sentries: precision comes from the narrow hidden rail and mandatory turn pins.
  guards=[];
- // Sentries patrol straight corridors. Their speed and hit window tighten each level.
- for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-4;x++)if(!maze[y][x]&&!maze[y][x+1]&&!maze[y][x+2]&&!maze[y][x+3]&&!maze[y][x+4]&&rand()<.22){
-  if(Math.hypot(x+2.5-1.5,y+.5-1.5)>2.5&&Math.hypot(x+2.5-(COLS-1.5),y+.5-(ROWS-1.5))>2.5)guards.push({x1:x+.5,y1:y+.5,x2:x+4.5,y2:y+.5,t:rand(),speed:(.38+rand()*.18)*(1+level*.095),r:.16});
- }
- for(let x=1;x<COLS-1;x++)for(let y=1;y<ROWS-4;y++)if(!maze[y][x]&&!maze[y+1][x]&&!maze[y+2][x]&&!maze[y+3][x]&&!maze[y+4][x]&&rand()<.17){
-  if(Math.hypot(x+.5,y+2.5-1.5)>2.5&&Math.hypot(x+.5-(COLS-1.5),y+2.5-(ROWS-1.5))>2.5)guards.push({x1:x+.5,y1:y+.5,x2:x+.5,y2:y+4.5,t:rand(),speed:(.34+rand()*.2)*(1+level*.09),r:.16});
- }
- guards=guards.slice(0,Math.min(3+Math.floor(level/2),10));
- // Keep every sentry patrol outside the hidden solution corridor.
- guards=guards.filter(h=>hppPath.every(p=>pointSegmentDistance(p.x+.5,p.y+.5,h.x1,h.y1,h.x2,h.y2)>1.15));
  $('level').textContent=level;$('shards').textContent='0/'+shards.length;$('deaths').textContent=restarts;
 }
 function findCellPath(sx,sy,tx,ty){
@@ -51,8 +48,19 @@ function findCellPath(sx,sy,tx,ty){
  for(let i=0;i<queue.length;i++){const [x,y]=queue[i];if(x===tx&&y===ty)break;for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]]){const nx=x+dx,ny=y+dy,k=key(nx,ny);if(nx<0||ny<0||nx>=COLS||ny>=ROWS||maze[ny][nx]!==0||prev.has(k))continue;prev.set(k,key(x,y));queue.push([nx,ny]);}}
  const end=key(tx,ty);if(!prev.has(end))return [];const path=[];let at=end;while(at){const [x,y]=at.split(',').map(Number);path.push({x,y});at=prev.get(at);}return path.reverse();
 }
+function onHppRail(x,y){
+ if(hppPath.length<2)return false;
+ const first=Math.max(0,railProgress-1),last=Math.min(hppPath.length-2,railProgress+1);
+ for(let i=first;i<=last;i++){const a=hppPath[i],b=hppPath[i+1];if(pointSegmentDistance(x,y,a.x+.5,a.y+.5,b.x+.5,b.y+.5)<=.205)return true;}
+ return false;
+}
+function advanceRail(){
+ while(railProgress<hppPath.length-1){const p=hppPath[railProgress+1];if(Math.hypot(player.x-(p.x+.5),player.y-(p.y+.5))>.19)break;railProgress++;}
+ for(const pin of turnPins)if(!pin.passed&&railProgress>=pin.index)pin.passed=true;
+}
 function blocked(x,y){
  if(noClip)return false;
+ if(!onHppRail(x,y))return true;
  const r=PLAYER_R;
  return [[x-r,y-r],[x+r,y-r],[x-r,y+r],[x+r,y+r]].some(([px,py])=>maze[Math.floor(py)]?.[Math.floor(px)]!==0);
 }
@@ -109,7 +117,7 @@ function update(dt){
   if(!blocked(player.x,ny))player.y=ny;
   if(target&&Math.hypot(target.x-player.x,target.y-player.y)<.0001){player.x=target.x;player.y=target.y;tasIndex++;collect();if(tasIndex>=tasPath.length)tasRunning=false;}
  }
- collect();
+ collect();advanceRail();
  for(const h of guards){h.t=(h.t+dt*h.speed)%1;const p=sentryPosition(h);if(!noClip&&Math.hypot(p.x-player.x,p.y-player.y)<h.r+PLAYER_R+.045){restart('A sentry caught you. The timing window is tiny—wait for the right moment.');return}}
  if(player.x>COLS-1.82&&player.y>ROWS-1.82&&shards.every(s=>s.got)){tasRunning=false;tasPath=[];
   if(level===100){level=101;generate();keys.clear();tasPath=[];tasRunning=false;started=false;show('100 HPP LEVELS CLEARED','Campaign complete! Endless Infinite mode is now active. Level 101 and every level after it are generated by HPP.','ENTER INFINITE')}
@@ -123,7 +131,7 @@ function draw(){
  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(maze[y][x]){ctx.fillStyle='#17263b';rounded(x*TILE+2,y*TILE+2,TILE-4,TILE-4,7);ctx.strokeStyle='#2c4662';ctx.lineWidth=2;ctx.strokeRect(x*TILE+5,y*TILE+5,TILE-10,TILE-10)}
  const ex=(COLS-1.5)*TILE,ey=(ROWS-1.5)*TILE;ctx.save();ctx.shadowColor='#63f0b0';ctx.shadowBlur=22;ctx.fillStyle='#43d99a';rounded(ex-19,ey-19,38,38,8);ctx.restore();
  for(const s of shards)if(!s.got){ctx.save();ctx.translate((s.x+.5)*TILE,(s.y+.5)*TILE);ctx.rotate(Math.PI/4+clock*.001);ctx.shadowColor='#f6d66a';ctx.shadowBlur=15;ctx.fillStyle='#f6d66a';ctx.fillRect(-7,-7,14,14);ctx.restore()}
- for(const h of guards){const p=sentryPosition(h),x=p.x*TILE,y=p.y*TILE;ctx.save();ctx.strokeStyle='#246c91';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(h.x1*TILE,h.y1*TILE);ctx.lineTo(h.x2*TILE,h.y2*TILE);ctx.stroke();ctx.shadowColor='#67d8ff';ctx.shadowBlur=19;ctx.fillStyle='#55c9f4';ctx.beginPath();ctx.arc(x,y,h.r*TILE,0,Math.PI*2);ctx.fill();ctx.restore()}
+ for(const pin of turnPins){ctx.save();ctx.translate(pin.x*TILE,pin.y*TILE);ctx.strokeStyle=pin.passed?'#43d99a':'#bd83ff';ctx.lineWidth=3;ctx.shadowColor=pin.passed?'#43d99a':'#bd83ff';ctx.shadowBlur=pin.passed?10:17;ctx.beginPath();ctx.arc(0,0,10,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(-15,0);ctx.lineTo(15,0);ctx.moveTo(0,-15);ctx.lineTo(0,15);ctx.stroke();ctx.restore();}
  const x=player.x*TILE,y=player.y*TILE;ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(clock*.004)*.035);ctx.shadowColor='#ff5265';ctx.shadowBlur=24;ctx.fillStyle='#ff465d';rounded(-PLAYER_R*TILE,-PLAYER_R*TILE,PLAYER_R*TILE*2,PLAYER_R*TILE*2,5);ctx.shadowBlur=0;ctx.strokeStyle='#ffd1d7';ctx.lineWidth=2;ctx.strokeRect(-10,-10,20,20);ctx.restore();
 }
 function loop(now){const dt=Math.min((now-last)/1000||0,.035);last=now;clock=now;if(started)update(dt);draw();requestAnimationFrame(loop)}
