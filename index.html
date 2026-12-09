@@ -1,11 +1,91 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>REDLINE — Cube Maze</title><style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#1a3450 0,transparent 55%),#090d16;color:#eef7ff;font:15px system-ui;display:grid;place-items:center;padding:18px}main{width:min(920px,100%)}header{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:14px}h1{font-size:clamp(25px,5vw,42px);letter-spacing:.12em;margin:0;font-weight:900}h1 span{color:#ff5364}.sub{color:#8ea1bb;font-size:12px;letter-spacing:.14em;text-transform:uppercase}.stats{display:flex;gap:8px;flex-wrap:wrap}.pill{background:#101a29;border:1px solid #263650;border-radius:12px;padding:8px 12px;color:#b8c9df;font-size:12px}.pill b{color:white;font-size:15px;margin-left:5px}.frame{background:linear-gradient(145deg,#121d2e,#0b1220);border:1px solid #30425d;border-radius:18px;padding:10px;box-shadow:0 24px 80px #0009}.canvas-wrap{position:relative;width:100%;overflow:hidden;border-radius:10px;background:#080e19}canvas{display:block;width:100%;height:auto;touch-action:none}.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#07101bdc;backdrop-filter:blur(5px);text-align:center;padding:22px}.overlay.hidden{display:none}.modal{max-width:440px}.modal h2{font-size:clamp(24px,5vw,38px);margin:0 0 8px;letter-spacing:.06em}.modal p{color:#b3c5da;margin:0 0 18px}.action{border:0;border-radius:10px;background:#ff5364;color:#170a10;font-weight:900;letter-spacing:.1em;padding:12px 22px;cursor:pointer}.below{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:12px 2px 0;color:#8ea1bb;font-size:12px}.keys kbd{border:1px solid #43536b;border-radius:5px;padding:2px 6px;color:#dce9f7;background:#152238}.mobile{display:none;gap:8px;justify-content:center;margin-top:14px}.mobile button{width:54px;height:46px;border:1px solid #344966;border-radius:10px;background:#142238;color:white;font-size:20px;touch-action:none}@media(max-width:620px){header{align-items:start;flex-direction:column}.below{flex-direction:column;align-items:start}.mobile{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,46px)}.mobile button:nth-child(1){grid-column:2}.mobile button:nth-child(2){grid-column:1;grid-row:2}.mobile button:nth-child(3){grid-column:2;grid-row:2}.mobile button:nth-child(4){grid-column:3;grid-row:2}}</style></head><body><main><header><div><div class="sub">A precision maze challenge</div><h1>RED<span>LINE</span></h1></div><div class="stats"><div class="pill">LEVEL <b id="level">1</b></div><div class="pill">SHARDS <b id="shards">0/0</b></div><div class="pill">RETRIES <b id="deaths">0</b></div></div></header><div class="frame"><div class="canvas-wrap"><canvas id="game" width="900" height="660" aria-label="Redline cube maze game"></canvas><div class="overlay" id="overlay"><div class="modal"><div class="sub">Find the route. Own the maze.</div><h2 id="headline">READY?</h2><p id="message">Guide the red square through the cube maze. Collect every shard, avoid the sentries, and reach the exit.</p><button class="action" id="start">START RUN</button></div></div></div></div><div class="below"><div class="keys">MOVE <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> · <kbd>R</kbd> restart</div><div>Every maze is solvable. Every mistake is yours.</div></div><div class="mobile"><button data-dir="up">↑</button><button data-dir="left">←</button><button data-dir="down">↓</button><button data-dir="right">→</button></div></main><script>
-(()=>{const c=document.getElementById('game'),g=c.getContext('2d'),$=id=>document.getElementById(id),C=15,R=11,T=60;let level=1,deaths=0,maze=[],player={},shards=[],guards=[],started=false,won=false,last=0,anim=0;const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}let rand;
-function generate(){rand=rng(8871+level*997);maze=Array.from({length:R},()=>Array(C).fill(1));let seen=Array.from({length:5},()=>Array(7).fill(false));function carve(x,y){seen[y][x]=true;maze[y*2+1][x*2+1]=0;for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]].sort(()=>rand()-.5)){let nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<7&&ny<5&&!seen[ny][nx]){maze[y*2+1+dy][x*2+1+dx]=0;carve(nx,ny)}}}carve(0,0);for(let i=0;i<7;i++){let x=1+Math.floor(rand()*13),y=1+Math.floor(rand()*9);maze[y][x]=0}player={x:1,y:1,fx:1,fy:1,tx:1,ty:1,t:1,px:1.5,py:1.5};let candidates=[];for(let y=1;y<R-1;y++)for(let x=1;x<C-1;x++)if(!maze[y][x]&&(x!==1||y!==1)&&(x!==C-2||y!==R-2))candidates.push({x,y});candidates.sort(()=>rand()-.5);shards=candidates.slice(0,Math.min(5+Math.floor(level/2),9)).map(p=>({...p,got:false}));guards=[];for(let y=1;y<R-1;y++)for(let x=1;x<C-3;x++)if(!maze[y][x]&&!maze[y][x+1]&&!maze[y][x+2]&&!maze[y][x+3]&&rand()<.16)guards.push({x1:x+.5,y1:y+.5,x2:x+3.5,y2:y+.5,t:rand(),speed:(.24+rand()*.13)*(1+level*.055),r:.19});for(let x=1;x<C-1;x++)for(let y=1;y<R-3;y++)if(!maze[y][x]&&!maze[y+1][x]&&!maze[y+2][x]&&!maze[y+3][x]&&rand()<.11)guards.push({x1:x+.5,y1:y+.5,x2:x+.5,y2:y+3.5,t:rand(),speed:(.2+rand()*.12)*(1+level*.05),r:.19});guards=guards.slice(0,Math.min(2+Math.floor(level/2),7));$('level').textContent=level;$('shards').textContent='0/'+shards.length;$('deaths').textContent=deaths}
-function wall(x,y){return x<0||y<0||x>=C||y>=R||maze[y][x]===1}function move(dx,dy){if(!started||won||player.t<1)return;let x=player.x+dx,y=player.y+dy;if(wall(x,y))return;player.fx=player.x;player.fy=player.y;player.tx=x;player.ty=y;player.t=0;player.x=x;player.y=y}
-function collect(){for(const s of shards)if(!s.got&&Math.abs(player.px-(s.x+.5))<.3&&Math.abs(player.py-(s.y+.5))<.3){s.got=true;$('shards').textContent=shards.filter(q=>q.got).length+'/'+shards.length}}
-function reset(){deaths++;generate()}function show(title,msg,button){$('headline').textContent=title;$('message').textContent=msg;$('start').textContent=button;$('overlay').classList.remove('hidden')}function start(){if(won){level=1;deaths=0;generate();won=false}started=true;$('overlay').classList.add('hidden');last=performance.now()}
-$('start').onclick=start;window.addEventListener('keydown',e=>{let k=e.key.toLowerCase(),d=({arrowup:dirs.up,w:dirs.up,arrowdown:dirs.down,s:dirs.down,arrowleft:dirs.left,a:dirs.left,arrowright:dirs.right,d:dirs.right})[k];if(d){e.preventDefault();move(...d)}if(k==='r')reset()});document.querySelectorAll('[data-dir]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();move(...dirs[b.dataset.dir])}));
-function round(x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}function draw(){g.clearRect(0,0,900,660);g.fillStyle='#080e19';g.fillRect(0,0,900,660);g.strokeStyle='#122238';g.lineWidth=1;for(let x=0;x<=900;x+=T){g.beginPath();g.moveTo(x,0);g.lineTo(x,660);g.stroke()}for(let y=0;y<=660;y+=T){g.beginPath();g.moveTo(0,y);g.lineTo(900,y);g.stroke()}for(let y=0;y<R;y++)for(let x=0;x<C;x++)if(maze[y][x]){g.fillStyle='#17263b';round(x*T+2,y*T+2,T-4,T-4,7);g.strokeStyle='#2c4662';g.lineWidth=2;g.strokeRect(x*T+5,y*T+5,T-10,T-10)}let ex=(C-1.5)*T,ey=(R-1.5)*T;g.save();g.shadowColor='#63f0b0';g.shadowBlur=22;g.fillStyle='#43d99a';round(ex-19,ey-19,38,38,9);g.restore();for(const s of shards)if(!s.got){g.save();g.translate((s.x+.5)*T,(s.y+.5)*T);g.rotate(Math.PI/4+anim*.001);g.shadowColor='#f6d66a';g.shadowBlur=15;g.fillStyle='#f6d66a';g.fillRect(-7,-7,14,14);g.restore()}for(const h of guards){let q=(Math.sin(h.t*Math.PI*2)+1)/2,x=(h.x1+(h.x2-h.x1)*q)*T,y=(h.y1+(h.y2-h.y1)*q)*T;g.save();g.shadowColor='#67d8ff';g.shadowBlur=15;g.fillStyle='#55c9f4';g.beginPath();g.arc(x,y,h.r*T,0,Math.PI*2);g.fill();g.restore()}let x=player.px*T,y=player.py*T;g.save();g.translate(x,y);g.rotate(Math.sin(anim*.004)*.045);g.shadowColor='#ff5265';g.shadowBlur=22;g.fillStyle='#ff465d';round(-17,-17,34,34,6);g.shadowBlur=0;g.strokeStyle='#ffd1d7';g.lineWidth=2;g.strokeRect(-11,-11,22,22);g.restore()}
-function loop(now){let dt=Math.min((now-last)/1000||0,.04);last=now;anim=now;if(started&&!won){if(player.t<1){player.t=Math.min(1,player.t+dt*7);player.px=player.fx+(player.tx-player.fx)*player.t+.5;player.py=player.fy+(player.ty-player.fy)*player.t+.5;if(player.t===1)collect()}else{player.px=player.x+.5;player.py=player.y+.5}for(const h of guards)h.t=(h.t+dt*h.speed)%1;for(const h of guards){let q=(Math.sin(h.t*Math.PI*2)+1)/2,hx=(h.x1+(h.x2-h.x1)*q)*T,hy=(h.y1+(h.y2-h.y1)*q)*T;if(Math.hypot(hx-player.px*T,hy-player.py*T)<h.r*T+17){reset();break}}if(player.x===C-2&&player.y===R-2&&shards.every(s=>s.got)){if(level>=10){won=true;started=false;show('MAZE CONQUERED','You cleared all 10 levels. The maze has been defeated.','PLAY AGAIN')}else{level++;generate();started=false;show('LEVEL '+level,'New maze. Collect every shard and find the exit.','CONTINUE')}}}draw();requestAnimationFrame(loop)}generate();requestAnimationFrame(loop)})();
-</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>REDLINE — Frame-Perfect Maze</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#1a3450 0,transparent 55%),#090d16;color:#eef7ff;font:15px system-ui;display:grid;place-items:center;padding:18px}main{width:min(920px,100%)}header{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:14px}h1{font-size:clamp(25px,5vw,42px);letter-spacing:.12em;margin:0;font-weight:900}h1 span{color:#ff5364}.sub{color:#8ea1bb;font-size:12px;letter-spacing:.14em;text-transform:uppercase}.stats{display:flex;gap:8px;flex-wrap:wrap}.pill{background:#101a29;border:1px solid #263650;border-radius:12px;padding:8px 12px;color:#b8c9df;font-size:12px}.pill b{color:white;font-size:15px;margin-left:5px}.frame{background:linear-gradient(145deg,#121d2e,#0b1220);border:1px solid #30425d;border-radius:18px;padding:10px;box-shadow:0 24px 80px #0009}.canvas-wrap{position:relative;width:100%;overflow:hidden;border-radius:10px;background:#080e19}canvas{display:block;width:100%;height:auto;touch-action:none}.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#07101bdc;backdrop-filter:blur(5px);text-align:center;padding:22px}.overlay.hidden{display:none}.modal{max-width:460px}.modal h2{font-size:clamp(24px,5vw,38px);margin:0 0 8px;letter-spacing:.06em}.modal p{color:#b3c5da;margin:0 0 18px;line-height:1.55}.action{border:0;border-radius:10px;background:#ff5364;color:#170a10;font-weight:900;letter-spacing:.1em;padding:12px 22px;cursor:pointer}.below{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:12px 2px 0;color:#8ea1bb;font-size:12px}.keys kbd{border:1px solid #43536b;border-radius:5px;padding:2px 6px;color:#dce9f7;background:#152238}.warning{color:#ff8793}@media(max-width:620px){header{align-items:start;flex-direction:column}.below{flex-direction:column;align-items:start}}
+</style>
+</head>
+<body><main>
+<header><div><div class="sub">A precision maze challenge</div><h1>RED<span>LINE</span></h1></div><div class="stats"><div class="pill">LEVEL <b id="level">1</b></div><div class="pill">SHARDS <b id="shards">0/0</b></div><div class="pill">RESTARTS <b id="deaths">0</b></div></div></header>
+<div class="frame"><div class="canvas-wrap"><canvas id="game" width="900" height="660" aria-label="Redline precision maze game"></canvas><div class="overlay" id="overlay"><div class="modal"><div class="sub">No mouse. No mercy. No mistakes.</div><h2 id="headline">READY?</h2><p id="message">Move continuously with WASD or the arrow keys. Collect every shard and reach the exit. Sentries move fast, and even a mouse click or invalid key restarts the run.</p><button class="action" id="start">START RUN</button></div></div></div></div>
+<div class="below"><div class="keys">ONLY <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> <span class="warning">· ANY MOUSE INPUT = RESTART</span></div><div>Continuous movement · tight hitboxes · fresh mazes</div></div>
+</main>
+<script>
+(()=> {
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id);
+const COLS=15,ROWS=11,TILE=60,PLAYER_R=.19,keys=new Set();
+let level=1,restarts=0,maze=[],player={},shards=[],guards=[],started=false,won=false,last=0,clock=0,runSeed=Math.floor(Math.random()*1e9);
+const keyDirs={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let rand;
+function generate(){
+ rand=rng(runSeed+level*104729);maze=Array.from({length:ROWS},()=>Array(COLS).fill(1));
+ const seen=Array.from({length:5},()=>Array(7).fill(false));
+ function carve(x,y){seen[y][x]=true;maze[y*2+1][x*2+1]=0;const order=[[0,-1],[1,0],[0,1],[-1,0]].sort(()=>rand()-.5);for(const[dx,dy]of order){const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<7&&ny<5&&!seen[ny][nx]){maze[y*2+1+dy][x*2+1+dx]=0;carve(nx,ny)}}}
+ carve(0,0);
+ for(let i=0;i<9;i++){const x=1+Math.floor(rand()*13),y=1+Math.floor(rand()*9);maze[y][x]=0}
+ player={x:1.5,y:1.5};
+ const candidates=[];for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++)if(!maze[y][x]&&Math.hypot(x+.5-1.5,y+.5-1.5)>2.2&&Math.hypot(x+.5-(COLS-1.5),y+.5-(ROWS-1.5))>2.2)candidates.push({x,y});
+ candidates.sort(()=>rand()-.5);shards=candidates.slice(0,Math.min(6+Math.floor(level/2),11)).map(p=>({...p,got:false}));
+ guards=[];
+ // Sentries patrol straight corridors. Their speed and hit window tighten each level.
+ for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-4;x++)if(!maze[y][x]&&!maze[y][x+1]&&!maze[y][x+2]&&!maze[y][x+3]&&!maze[y][x+4]&&rand()<.22){
+  if(Math.hypot(x+2.5-1.5,y+.5-1.5)>2.5&&Math.hypot(x+2.5-(COLS-1.5),y+.5-(ROWS-1.5))>2.5)guards.push({x1:x+.5,y1:y+.5,x2:x+4.5,y2:y+.5,t:rand(),speed:(.38+rand()*.18)*(1+level*.095),r:.16});
+ }
+ for(let x=1;x<COLS-1;x++)for(let y=1;y<ROWS-4;y++)if(!maze[y][x]&&!maze[y+1][x]&&!maze[y+2][x]&&!maze[y+3][x]&&!maze[y+4][x]&&rand()<.17){
+  if(Math.hypot(x+.5,y+2.5-1.5)>2.5&&Math.hypot(x+.5-(COLS-1.5),y+2.5-(ROWS-1.5))>2.5)guards.push({x1:x+.5,y1:y+.5,x2:x+.5,y2:y+4.5,t:rand(),speed:(.34+rand()*.2)*(1+level*.09),r:.16});
+ }
+ guards=guards.slice(0,Math.min(3+Math.floor(level/2),10));
+ $('level').textContent=level;$('shards').textContent='0/'+shards.length;$('deaths').textContent=restarts;
+}
+function blocked(x,y){
+ const r=PLAYER_R;
+ return [[x-r,y-r],[x+r,y-r],[x-r,y+r],[x+r,y+r]].some(([px,py])=>maze[Math.floor(py)]?.[Math.floor(px)]!==0);
+}
+function restart(reason='Run restarted. Use only the movement keys.'){
+ if(!started)return;restarts++;keys.clear();started=false;generate();show('RUN RESET',reason,'TRY AGAIN');
+}
+function show(title,msg,button){$('headline').textContent=title;$('message').textContent=msg;$('start').textContent=button;$('overlay').classList.remove('hidden')}
+function start(){if(won){level=1;restarts=0;runSeed=Math.floor(Math.random()*1e9);generate();won=false}keys.clear();started=true;$('overlay').classList.add('hidden');last=performance.now()}
+$('start').addEventListener('click',start);
+window.addEventListener('keydown',e=>{
+ const k=e.key.toLowerCase();
+ if(!started)return;
+ if(keyDirs[k]){e.preventDefault();keys.add(k);return}
+ e.preventDefault();restart('Wrong input detected. Only WASD or the arrow keys are allowed.');
+});
+window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+window.addEventListener('blur',()=>{if(started)restart('Focus lost. Keep the game in control and try again.')});
+window.addEventListener('pointerdown',e=>{if(started){e.preventDefault();restart('Mouse or touch input detected. This run requires keyboard-only movement.')}},true);
+window.addEventListener('contextmenu',e=>e.preventDefault());
+function collect(){for(const s of shards)if(!s.got&&Math.hypot(player.x-(s.x+.5),player.y-(s.y+.5))<.31){s.got=true;$('shards').textContent=shards.filter(q=>q.got).length+'/'+shards.length}}
+function sentryPosition(h){const q=(Math.sin(h.t*Math.PI*2)+1)/2;return{x:h.x1+(h.x2-h.x1)*q,y:h.y1+(h.y2-h.y1)*q}}
+function update(dt){
+ let dx=0,dy=0;
+ for(const k of keys){const d=keyDirs[k];if(d){dx+=d[0];dy+=d[1]}}
+ if(dx||dy){const mag=Math.hypot(dx,dy);dx/=mag;dy/=mag;const speed=4.65+Math.min(level*.13,1.6),step=speed*dt;
+  const nx=player.x+dx*step;if(!blocked(nx,player.y))player.x=nx;
+  const ny=player.y+dy*step;if(!blocked(player.x,ny))player.y=ny;
+ }
+ collect();
+ for(const h of guards){h.t=(h.t+dt*h.speed)%1;const p=sentryPosition(h);if(Math.hypot(p.x-player.x,p.y-player.y)<h.r+PLAYER_R+.045){restart('A sentry caught you. The timing window is tiny—wait for the right moment.');return}}
+ if(player.x>COLS-1.82&&player.y>ROWS-1.82&&shards.every(s=>s.got)){
+  if(level>=10){won=true;started=false;show('MAZE CONQUERED','All 10 precision mazes cleared. Perfect run complete.','PLAY AGAIN')}
+  else{level++;generate();keys.clear();started=false;show('LEVEL '+level,'Fresh maze generated. The sentries are faster now.','NEXT LEVEL')}
+ }
+}
+function rounded(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function draw(){
+ ctx.clearRect(0,0,900,660);ctx.fillStyle='#080e19';ctx.fillRect(0,0,900,660);
+ ctx.strokeStyle='#122238';ctx.lineWidth=1;for(let x=0;x<=900;x+=TILE){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,660);ctx.stroke()}for(let y=0;y<=660;y+=TILE){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(900,y);ctx.stroke()}
+ for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(maze[y][x]){ctx.fillStyle='#17263b';rounded(x*TILE+2,y*TILE+2,TILE-4,TILE-4,7);ctx.strokeStyle='#2c4662';ctx.lineWidth=2;ctx.strokeRect(x*TILE+5,y*TILE+5,TILE-10,TILE-10)}
+ const ex=(COLS-1.5)*TILE,ey=(ROWS-1.5)*TILE;ctx.save();ctx.shadowColor='#63f0b0';ctx.shadowBlur=22;ctx.fillStyle='#43d99a';rounded(ex-19,ey-19,38,38,8);ctx.restore();
+ for(const s of shards)if(!s.got){ctx.save();ctx.translate((s.x+.5)*TILE,(s.y+.5)*TILE);ctx.rotate(Math.PI/4+clock*.001);ctx.shadowColor='#f6d66a';ctx.shadowBlur=15;ctx.fillStyle='#f6d66a';ctx.fillRect(-7,-7,14,14);ctx.restore()}
+ for(const h of guards){const p=sentryPosition(h),x=p.x*TILE,y=p.y*TILE;ctx.save();ctx.strokeStyle='#246c91';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(h.x1*TILE,h.y1*TILE);ctx.lineTo(h.x2*TILE,h.y2*TILE);ctx.stroke();ctx.shadowColor='#67d8ff';ctx.shadowBlur=19;ctx.fillStyle='#55c9f4';ctx.beginPath();ctx.arc(x,y,h.r*TILE,0,Math.PI*2);ctx.fill();ctx.restore()}
+ const x=player.x*TILE,y=player.y*TILE;ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(clock*.004)*.035);ctx.shadowColor='#ff5265';ctx.shadowBlur=24;ctx.fillStyle='#ff465d';rounded(-PLAYER_R*TILE,-PLAYER_R*TILE,PLAYER_R*TILE*2,PLAYER_R*TILE*2,5);ctx.shadowBlur=0;ctx.strokeStyle='#ffd1d7';ctx.lineWidth=2;ctx.strokeRect(-10,-10,20,20);ctx.restore();
+}
+function loop(now){const dt=Math.min((now-last)/1000||0,.035);last=now;clock=now;if(started)update(dt);draw();requestAnimationFrame(loop)}
+generate();requestAnimationFrame(loop);
+})();</script></body></html>
