@@ -9,14 +9,21 @@
 </head>
 <body><main>
 <header><div><div class="sub">A precision maze challenge</div><h1>RED<span>LINE</span></h1></div><div class="stats"><div class="pill">LEVEL <b id="level">1</b></div><div class="pill">SHARDS <b id="shards">0/0</b></div><div class="pill">RESTARTS <b id="deaths">0</b></div></div></header>
-<div class="frame"><div class="canvas-wrap"><canvas id="game" width="900" height="660" aria-label="Redline precision maze game"></canvas><section class="admin" id="adminPanel" hidden><h3>REDLINE ADMIN</h3><button id="noclipBtn">NO-CLIP: OFF</button><button id="autobeatBtn">AUTOBEAT TAS</button><button class="close" id="adminClose">CLOSE PANEL</button><small>Ctrl + A toggles this panel. No-clip is a debug override; TAS follows the hidden rail with normal collision. Purple pins mark mandatory precision turns.</small></section><div class="overlay" id="overlay"><div class="modal"><div class="sub">No mouse. No mercy. No mistakes.</div><h2 id="headline">CHOOSE YOUR RUN</h2><p id="message">Pick a difficulty to see the rules.</p><div class="mode-row" id="difficultyChoices"><button data-difficulty="Easy">EASY</button><button data-difficulty="Medium">MEDIUM</button><button data-difficulty="Hard">HARD</button></div><div class="mode-row"><button class="primary" id="infiniteChoice">INFINITE</button></div><p id="modeNote">The first 100 levels are fixed, built-in HPP challenges. After that, HPP generates endless levels.</p><button class="action" id="start" hidden>START RUN</button></div></div></div></div>
-<div class="below"><div class="keys">ONLY <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> <span class="warning">· MOUSE DOES NOTHING IN GAMEPLAY</span></div><div>Rail-locked HPP · precision turn pins · real collision physics <button class="skip-infinite" id="skipInfinite">SKIP TO INFINITE</button></div></div>
+<div class="frame"><div class="canvas-wrap"><canvas id="game" width="900" height="660" aria-label="Redline precision maze game"></canvas><section class="admin" id="adminPanel" hidden><h3>REDLINE ADMIN</h3><button id="noclipBtn">NO-CLIP: OFF</button><button id="autobeatBtn">AUTOBEAT TAS</button><button class="close" id="adminClose">CLOSE PANEL</button><small>Ctrl + A toggles this panel. No-clip is a debug override; TAS follows the hidden rail with normal collision. Purple pins mark mandatory precision turns. Twenty timed hazards have narrow safe phases. The yellow checkpoint requires 9 clicks in one second.</small></section><div class="overlay" id="overlay"><div class="modal"><div class="sub">20 HAZARDS. BRUTAL GAPS. NO MERCY.</div><h2 id="headline">CHOOSE YOUR RUN</h2><p id="message">HPP builds the hidden route first, then puts 20 timed hazards and a mandatory 9-CPS checkpoint directly on it.</p><div class="mode-row" id="difficultyChoices"><button data-difficulty="Easy">EASY</button><button data-difficulty="Medium">MEDIUM</button><button data-difficulty="Hard">HARD</button></div><div class="mode-row"><button class="primary" id="infiniteChoice">INFINITE</button></div><p id="modeNote">The first 100 levels are fixed, built-in HPP challenges. After that, HPP generates endless levels.</p><button class="action" id="start" hidden>START RUN</button></div></div></div></div>
+<div class="below"><div class="keys">ONLY <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> <span class="warning">· MOUSE DOES NOTHING IN GAMEPLAY</span></div><div>20 timed hazards · brutal safe gaps · mandatory 9-CPS gate · real physics <button class="skip-infinite" id="skipInfinite">SKIP TO INFINITE</button></div></div>
 </main>
 <script>
 (()=> {
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id);
 const COLS=15,ROWS=11,TILE=60,PLAYER_R=.19,keys=new Set();
 let level=1,restarts=0,maze=[],player={},shards=[],guards=[],hppPath=[],turnPins=[],railProgress=0,started=false,won=false,last=0,clock=0,runSeed=0x5245444c,noClip=false,tasPath=[],tasRunning=false,tasIndex=0,infiniteMode=false,menuMode=true;
+const HAZARD_TYPES=[
+{name:'SPIKE BED',glyph:'✦',color:'#ff5265',period:1.18,open:.12},{name:'LASER BAR',glyph:'╱',color:'#ff4c9a',period:1.42,open:.105},{name:'CRUSHER',glyph:'▤',color:'#ff8a45',period:1.7,open:.14},{name:'PULSE MINE',glyph:'◉',color:'#ffd34e',period:1.25,open:.11},{name:'SAW ORBIT',glyph:'⚙',color:'#ff657f',period:1.55,open:.13},
+{name:'FLAME VENT',glyph:'♨',color:'#ff8b45',period:1.32,open:.12},{name:'SHOCK RING',glyph:'◎',color:'#c27bff',period:1.62,open:.13},{name:'SHUTTER',glyph:'▥',color:'#65d9ff',period:1.38,open:.10},{name:'FALLING BLOCK',glyph:'▼',color:'#ff8a45',period:1.82,open:.14},{name:'ARC COIL',glyph:'ϟ',color:'#8b9dff',period:1.48,open:.11},
+{name:'CROSS LASER',glyph:'╳',color:'#ff4c9a',period:1.72,open:.12},{name:'VOID ORB',glyph:'●',color:'#b07cff',period:1.3,open:.105},{name:'SPIKE GATE',glyph:'⋀',color:'#ff657f',period:1.58,open:.12},{name:'PLASMA JET',glyph:'✺',color:'#ffad4d',period:1.44,open:.11},{name:'TURBINE',glyph:'✣',color:'#7ce7ff',period:1.9,open:.14},
+{name:'GRAVITY WELL',glyph:'⊛',color:'#9b83ff',period:1.66,open:.13},{name:'MAGNETIC SWEEP',glyph:'⌁',color:'#67e0c1',period:1.52,open:.11},{name:'FROST SHARD',glyph:'❄',color:'#82dfff',period:1.36,open:.10},{name:'RIFT GATE',glyph:'▣',color:'#dc83ff',period:1.76,open:.13},{name:'KILL SWITCH',glyph:'⌑',color:'#ff5265',period:1.22,open:.095}
+];
+let hazards=[],cpsClicks=[],cpsOpen=false,cpsRequired=9,cpsPassed=false,cpsCheckpoint=-1;
 const keyDirs={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 let rand;
@@ -39,7 +46,10 @@ function generate(){
  const shardCount=Math.min(6+Math.floor(level/2),11),shardCells=[];
  for(let i=1;i<=shardCount;i++){const at=Math.max(1,Math.min(hppPath.length-2,Math.floor(i*(hppPath.length-1)/(shardCount+1))));const p=hppPath[at];if(!shardCells.some(q=>q.x===p.x&&q.y===p.y))shardCells.push({...p,got:false});}
  shards=shardCells;
- // No speed-spam sentries: precision comes from the narrow hidden rail and mandatory turn pins.
+ hazards=[];
+ const usable=hppPath.map((p,i)=>({p,i})).filter(o=>o.i>2&&o.i<hppPath.length-3),count=Math.min(20,usable.length);
+ for(let n=0;n<count;n++){const slot=Math.floor((n+1)*(usable.length-1)/(count+1)),{p,i}=usable[slot],spec=HAZARD_TYPES[n];hazards.push({...spec,x:p.x+.5,y:p.y+.5,index:i,phase:rand(),radius:.235,passed:false});}
+ cpsPassed=false;cpsCheckpoint=Math.max(4,Math.floor(hppPath.length*.52));cpsClicks=[];cpsOpen=false;
  guards=[];
  $('level').textContent=level;$('shards').textContent='0/'+shards.length;$('deaths').textContent=restarts;
 }
@@ -85,6 +95,12 @@ window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 window.addEventListener('blur',()=>{if(started)restart('Focus lost. Keep the game in control and try again.')});
 // Mouse is permitted but deliberately has no gameplay controls. UI buttons still work normally.
 window.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('pointerdown',()=>{
+ if(!started||cpsPassed||railProgress<cpsCheckpoint)return;
+ const now=performance.now();cpsClicks=cpsClicks.filter(t=>now-t<1000);cpsClicks.push(now);
+ if(cpsClicks.length>=cpsRequired){cpsPassed=true;cpsOpen=true;setTimeout(()=>cpsOpen=false,900);}
+});
+
 function collect(){for(const s of shards)if(!s.got&&Math.hypot(player.x-(s.x+.5),player.y-(s.y+.5))<.31){s.got=true;$('shards').textContent=shards.filter(q=>q.got).length+'/'+shards.length}}
 function sentryPosition(h){const q=(Math.sin(h.t*Math.PI*2)+1)/2;return{x:h.x1+(h.x2-h.x1)*q,y:h.y1+(h.y2-h.y1)*q}}
 function pointSegmentDistance(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy;const t=l?Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/l)):0;return Math.hypot(px-(x1+t*dx),py-(y1+t*dy))}
@@ -105,21 +121,27 @@ function buildTas(){
 $('noclipBtn').addEventListener('click',()=>{noClip=!noClip;$('noclipBtn').textContent='NO-CLIP: '+(noClip?'ON':'OFF');$('noclipBtn').classList.toggle('active',noClip)});
 $('autobeatBtn').addEventListener('click',()=>{noClip=false;$('noclipBtn').textContent='NO-CLIP: OFF';$('noclipBtn').classList.remove('active');if(!started)start();buildTas();$('adminPanel').hidden=true});
 $('adminClose').addEventListener('click',()=>{$('adminPanel').hidden=true});
+function hazardOpen(h,t=clock){const phase=((t/1000/h.period+h.phase)%1+1)%1;return phase<h.open;}
+function hazardAt(x,y){return hazards.find(h=>!h.passed&&Math.hypot(x-h.x,y-h.y)<h.radius+PLAYER_R*.72);}
 function update(dt){
+ if(!cpsPassed&&railProgress>=cpsCheckpoint&&!tasRunning)return;
  let dx=0,dy=0;
- if(tasRunning){const target=tasPath[tasIndex];if(!target){tasRunning=false}else{dx=Math.sign(target.x-player.x);dy=Math.sign(target.y-player.y);}}
+ if(tasRunning){const target=tasPath[tasIndex];if(!target){tasRunning=false}else{const h=hazardAt(target.x,target.y);if(h&&!hazardOpen(h)){dx=0;dy=0}else{dx=Math.sign(target.x-player.x);dy=Math.sign(target.y-player.y);}}}
  else{for(const k of keys){const d=keyDirs[k];if(d){dx+=d[0];dy+=d[1]}}}
  if(dx||dy){const mag=Math.hypot(dx,dy);dx/=mag;dy/=mag;const speed=4.65+Math.min(level*.13,1.6),step=speed*dt;
   const target=tasRunning?tasPath[tasIndex]:null;
   let nx=player.x+dx*step,ny=player.y+dy*step;
   if(target){if(Math.abs(target.x-player.x)<step)nx=target.x;if(Math.abs(target.y-player.y)<step)ny=target.y;}
-  if(!blocked(nx,player.y))player.x=nx;
-  if(!blocked(player.x,ny))player.y=ny;
+  const nextX=!blocked(nx,player.y)?nx:player.x,nextY=!blocked(player.x,ny)?ny:player.y;
+  const hitX=hazardAt(nextX,player.y),hitY=hazardAt(nextX,nextY);
+  if((!hitX||hazardOpen(hitX))&&(!hitY||hazardOpen(hitY))){player.x=nextX;player.y=nextY;}
+  for(const h of hazards)if(!h.passed&&Math.hypot(player.x-h.x,player.y-h.y)<.20&&hazardOpen(h))h.passed=true;
+  if(!tasRunning){const hit=hazardAt(player.x,player.y);if(hit&&!hazardOpen(hit)){restart(hit.name+' closed the gap. Wait for its tiny safe window, then cross.');return;}}
   if(target&&Math.hypot(target.x-player.x,target.y-player.y)<.0001){player.x=target.x;player.y=target.y;tasIndex++;collect();if(tasIndex>=tasPath.length)tasRunning=false;}
  }
  collect();advanceRail();
  for(const h of guards){h.t=(h.t+dt*h.speed)%1;const p=sentryPosition(h);if(!noClip&&Math.hypot(p.x-player.x,p.y-player.y)<h.r+PLAYER_R+.045){restart('A sentry caught you. The timing window is tiny—wait for the right moment.');return}}
- if(player.x>COLS-1.82&&player.y>ROWS-1.82&&shards.every(s=>s.got)){tasRunning=false;tasPath=[];
+ if(player.x>COLS-1.82&&player.y>ROWS-1.82&&shards.every(s=>s.got)&&cpsPassed){tasRunning=false;tasPath=[];
   if(level===100){level=101;generate();keys.clear();tasPath=[];tasRunning=false;started=false;show('100 HPP LEVELS CLEARED','Campaign complete! Endless Infinite mode is now active. Level 101 and every level after it are generated by HPP.','ENTER INFINITE')}
   else{level++;generate();keys.clear();tasPath=[];tasRunning=false;started=false;show(level===101?'INFINITE MODE':'LEVEL '+level,level===101?'Welcome to endless HPP. Every new level gets a hidden start-to-exit solution.':'Verified hidden path loaded. Follow the route—or let the TAS replay it with real physics.','NEXT LEVEL')}
  }
@@ -131,6 +153,8 @@ function draw(){
  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(maze[y][x]){ctx.fillStyle='#17263b';rounded(x*TILE+2,y*TILE+2,TILE-4,TILE-4,7);ctx.strokeStyle='#2c4662';ctx.lineWidth=2;ctx.strokeRect(x*TILE+5,y*TILE+5,TILE-10,TILE-10)}
  const ex=(COLS-1.5)*TILE,ey=(ROWS-1.5)*TILE;ctx.save();ctx.shadowColor='#63f0b0';ctx.shadowBlur=22;ctx.fillStyle='#43d99a';rounded(ex-19,ey-19,38,38,8);ctx.restore();
  for(const s of shards)if(!s.got){ctx.save();ctx.translate((s.x+.5)*TILE,(s.y+.5)*TILE);ctx.rotate(Math.PI/4+clock*.001);ctx.shadowColor='#f6d66a';ctx.shadowBlur=15;ctx.fillStyle='#f6d66a';ctx.fillRect(-7,-7,14,14);ctx.restore()}
+ for(const h of hazards){const open=hazardOpen(h),x=h.x*TILE,y=h.y*TILE;ctx.save();ctx.translate(x,y);ctx.globalAlpha=h.passed?.28:1;ctx.shadowColor=h.color;ctx.shadowBlur=open?5:18;ctx.strokeStyle=h.color;ctx.fillStyle=h.color;ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.stroke();if(!open){ctx.beginPath();ctx.moveTo(-13,-13);ctx.lineTo(13,13);ctx.moveTo(13,-13);ctx.lineTo(-13,13);ctx.stroke();}ctx.font='bold 17px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(h.glyph,0,0);ctx.restore();}
+ if(!cpsPassed){const p=hppPath[Math.min(cpsCheckpoint,hppPath.length-1)];if(p){ctx.save();ctx.translate((p.x+.5)*TILE,(p.y+.5)*TILE);ctx.strokeStyle='#ffe36b';ctx.lineWidth=5;ctx.shadowColor='#ffe36b';ctx.shadowBlur=18;ctx.beginPath();ctx.arc(0,0,21,0,Math.PI*2);ctx.stroke();ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#ffe36b';ctx.fillText('9 CPS',0,4);ctx.restore();}}
  for(const pin of turnPins){ctx.save();ctx.translate(pin.x*TILE,pin.y*TILE);ctx.strokeStyle=pin.passed?'#43d99a':'#bd83ff';ctx.lineWidth=3;ctx.shadowColor=pin.passed?'#43d99a':'#bd83ff';ctx.shadowBlur=pin.passed?10:17;ctx.beginPath();ctx.arc(0,0,10,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(-15,0);ctx.lineTo(15,0);ctx.moveTo(0,-15);ctx.lineTo(0,15);ctx.stroke();ctx.restore();}
  const x=player.x*TILE,y=player.y*TILE;ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(clock*.004)*.035);ctx.shadowColor='#ff5265';ctx.shadowBlur=24;ctx.fillStyle='#ff465d';rounded(-PLAYER_R*TILE,-PLAYER_R*TILE,PLAYER_R*TILE*2,PLAYER_R*TILE*2,5);ctx.shadowBlur=0;ctx.strokeStyle='#ffd1d7';ctx.lineWidth=2;ctx.strokeRect(-10,-10,20,20);ctx.restore();
 }
