@@ -48,7 +48,7 @@ function generate(){
  shards=shardCells;
  hazards=[];
  const usable=hppPath.map((p,i)=>({p,i})).filter(o=>o.i>2&&o.i<hppPath.length-3),count=Math.min(20,usable.length);
- for(let n=0;n<count;n++){const slot=Math.floor((n+1)*(usable.length-1)/(count+1)),{p,i}=usable[slot],spec=HAZARD_TYPES[n];hazards.push({...spec,x:p.x+.5,y:p.y+.5,index:i,phase:rand(),radius:.235,passed:false});}
+ for(let n=0;n<count;n++){const slot=Math.floor((n+1)*(usable.length-1)/(count+1)),{p,i}=usable[slot],spec=HAZARD_TYPES[n];hazards.push({...spec,x:p.x+.5,y:p.y+.5,index:i,phase:rand(),radius:.235,passed:false,locked:false,period:spec.period*Math.max(.72,1-(level-1)*.0025)});}
  cpsPassed=false;cpsCheckpoint=Math.max(4,Math.floor(hppPath.length*.52));cpsClicks=[];cpsOpen=false;
  guards=[];
  $('level').textContent=level;$('shards').textContent='0/'+shards.length;$('deaths').textContent=restarts;
@@ -61,7 +61,7 @@ function findCellPath(sx,sy,tx,ty){
 function onHppRail(x,y){
  if(hppPath.length<2)return false;
  const first=Math.max(0,railProgress-1),last=Math.min(hppPath.length-2,railProgress+1);
- for(let i=first;i<=last;i++){const a=hppPath[i],b=hppPath[i+1];if(pointSegmentDistance(x,y,a.x+.5,a.y+.5,b.x+.5,b.y+.5)<=.205)return true;}
+ for(let i=first;i<=last;i++){const a=hppPath[i],b=hppPath[i+1];if(pointSegmentDistance(x,y,a.x+.5,a.y+.5,b.x+.5,b.y+.5)<=Math.max(.155,.205-Math.min(.05,(level-1)*.0005)))return true;}
  return false;
 }
 function advanceRail(){
@@ -123,7 +123,13 @@ function buildTas(){
 $('noclipBtn').addEventListener('click',()=>{noClip=!noClip;$('noclipBtn').textContent='NO-CLIP: '+(noClip?'ON':'OFF');$('noclipBtn').classList.toggle('active',noClip)});
 $('autobeatBtn').addEventListener('click',()=>{noClip=false;$('noclipBtn').textContent='NO-CLIP: OFF';$('noclipBtn').classList.remove('active');if(!started)start();buildTas();$('adminPanel').hidden=true});
 $('adminClose').addEventListener('click',()=>{$('adminPanel').hidden=true});
-function hazardOpen(h,t=clock){const phase=((t/1000/h.period+h.phase)%1+1)%1;return phase<h.open;}
+function hazardOpen(h,t=clock){
+ if(h.locked)return true;
+ const phase=((t/1000/h.period+h.phase)%1+1)%1;
+ // Later levels shorten the safe window and accelerate each hazard cycle.
+ const difficulty=Math.min(.42,Math.max(0,(level-1)*.004));
+ return phase<h.open*(1-difficulty);
+}
 function hazardAt(x,y){return hazards.find(h=>!h.passed&&Math.hypot(x-h.x,y-h.y)<h.radius+PLAYER_R*.72);}
 function update(dt){
  if(!cpsPassed&&railProgress>=cpsCheckpoint&&!tasRunning)return;
@@ -143,14 +149,19 @@ function update(dt){
   const nextX=!blocked(nx,player.y)?nx:player.x;
   const nextY=!blocked(nextX,ny)?ny:player.y;
   player.x=nextX;player.y=nextY;
-  for(const h of hazards)if(!h.passed&&Math.hypot(player.x-h.x,player.y-h.y)<.20&&hazardOpen(h))h.passed=true;
   if(target&&Math.hypot(target.x-player.x,target.y-player.y)<.0001){player.x=target.x;player.y=target.y;tasIndex++;collect();if(tasIndex>=tasPath.length)tasRunning=false;}
  }
- // Waiting outside a hazard is safe. Touching one while it is in DANGER is fatal,
- // including if the player stands still and its safe window closes.
+ // An OPEN hazard locks open as soon as the player lands on it. It remains
+ // locked until the player has completely cleared it; DANGER contact is fatal.
  if(!noClip){
-  const lethal=hazards.find(h=>!h.passed&&!hazardOpen(h)&&Math.hypot(player.x-h.x,player.y-h.y)<h.radius+PLAYER_R*.72);
-  if(lethal){restart(lethal.name+' hit you during DANGER. Wait outside until it shows OPEN.');return;}
+  for(const h of hazards){
+   if(h.passed)continue;
+   const touching=Math.hypot(player.x-h.x,player.y-h.y)<h.radius+PLAYER_R*.72;
+   if(touching){
+    if(hazardOpen(h))h.locked=true;
+    else{restart(h.name+' hit you during DANGER. Stay clear until OPEN.');return;}
+   }else if(h.locked){h.locked=false;h.passed=true;}
+  }
  }
  collect();advanceRail();
  for(const h of guards){h.t=(h.t+dt*h.speed)%1;const p=sentryPosition(h);if(!noClip&&Math.hypot(p.x-player.x,p.y-player.y)<h.r+PLAYER_R+.045){restart('A sentry caught you. The timing window is tiny—wait for the right moment.');return}}
