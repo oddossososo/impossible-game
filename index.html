@@ -125,6 +125,7 @@ function hazardOpen(h,t=clock){const phase=((t/1000/h.period+h.phase)%1+1)%1;ret
 function hazardAt(x,y){return hazards.find(h=>!h.passed&&Math.hypot(x-h.x,y-h.y)<h.radius+PLAYER_R*.72);}
 function update(dt){
  if(!cpsPassed&&railProgress>=cpsCheckpoint&&!tasRunning)return;
+ if(tasRunning&&!cpsPassed&&railProgress>=cpsCheckpoint){cpsClicks=Array(cpsRequired).fill(performance.now());cpsPassed=true;}
  let dx=0,dy=0;
  if(tasRunning){const target=tasPath[tasIndex];if(!target){tasRunning=false}else{const h=hazardAt(target.x,target.y);if(h&&!hazardOpen(h)){dx=0;dy=0}else{dx=Math.sign(target.x-player.x);dy=Math.sign(target.y-player.y);}}}
  else{for(const k of keys){const d=keyDirs[k];if(d){dx+=d[0];dy+=d[1]}}}
@@ -149,6 +150,7 @@ function update(dt){
 function rounded(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
 function draw(){
  ctx.clearRect(0,0,900,660);ctx.fillStyle='#080e19';ctx.fillRect(0,0,900,660);
+ if(!cpsPassed){ctx.fillStyle='#ffe36b';ctx.font='bold 17px system-ui';ctx.fillText('CPS GATE: CLICK 9 TIMES IN 1 SECOND',18,28);}
  ctx.strokeStyle='#122238';ctx.lineWidth=1;for(let x=0;x<=900;x+=TILE){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,660);ctx.stroke()}for(let y=0;y<=660;y+=TILE){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(900,y);ctx.stroke()}
  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(maze[y][x]){ctx.fillStyle='#17263b';rounded(x*TILE+2,y*TILE+2,TILE-4,TILE-4,7);ctx.strokeStyle='#2c4662';ctx.lineWidth=2;ctx.strokeRect(x*TILE+5,y*TILE+5,TILE-10,TILE-10)}
  const ex=(COLS-1.5)*TILE,ey=(ROWS-1.5)*TILE;ctx.save();ctx.shadowColor='#63f0b0';ctx.shadowBlur=22;ctx.fillStyle='#43d99a';rounded(ex-19,ey-19,38,38,8);ctx.restore();
