@@ -7,7 +7,15 @@
 :root{color-scheme:dark;--bg:#080d16;--panel:#111c2c;--line:#2a405c;--muted:#91a6c0;--red:#ff5268;--green:#4be0a7}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#1c3550,transparent 60%),var(--bg);color:#edf6ff;font:15px system-ui;display:grid;place-items:center;padding:18px}
 main{width:min(980px,100%)}header{display:flex;justify-content:space-between;align-items:end;gap:14px;margin-bottom:14px}.eyebrow{font-size:11px;letter-spacing:.2em;color:#8ea8c5;text-transform:uppercase}h1{font-size:clamp(28px,5vw,44px);letter-spacing:.13em;margin:0;font-weight:950}h1 span{color:var(--red)}.stats{display:flex;gap:7px;flex-wrap:wrap;justify-content:end}.pill{background:#111d2d;border:1px solid var(--line);border-radius:10px;padding:8px 11px;color:#9db1c9;font-size:11px;letter-spacing:.08em}.pill b{display:block;color:white;font-size:17px;letter-spacing:0}
-.frame{background:linear-gradient(145deg,#142238,#0b1422);border:1px solid #304762;border-radius:18px;padding:10px;box-shadow:0 25px 80px #0009}.stage{position:relative;overflow:hidden;border-radius:10px;background:#070d16}canvas{display:block;width:100%;height:auto;touch-action:none}.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#07101be8;backdrop-filter:blur(6px);padding:20px;text-align:center}.overlay.hidden{display:none}.modal{max-width:510px}.modal h2{font-size:clamp(24px,5vw,38px);margin:5px 0 9px;letter-spacing:.05em}.modal p{color:#b5c7dc;line-height:1.55;margin:0 0 16px}.action{border:0;border-radius:9px;padding:12px 22px;background:var(--red);color:#210911;font-weight:950;letter-spacing:.1em;cursor:pointer}.mode{border:1px solid #4b6685;background:#172940;color:#dcecff;padding:10px 13px;border-radius:8px;font-weight:850;cursor:pointer}.mode.primary{background:#43d99a;color:#061b14;border-color:#43d99a}.mode-row{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0}.admin{position:absolute;z-index:4;right:12px;top:12px;width:min(260px,calc(100% - 24px));padding:13px;background:#101b2bef;border:1px solid #587391;border-radius:12px;box-shadow:0 12px 40px #000b}.admin[hidden]{display:none}.admin h3{margin:0 0 8px;font-size:13px;letter-spacing:.13em}.admin button{width:100%;margin:4px 0;padding:9px;border:1px solid #435c7b;border-radius:8px;background:#1a2a40;color:#eaf5ff;font-weight:800;cursor:pointer}.admin button.active{background:#164b43;border-color:#4fe0ad}.admin small{display:block;color:#9eb1c9;line-height:1.45;margin-top:7px}.below{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:11px 2px 0;color:#91a6c0;font-size:12px}.keys kbd{background:#17263b;border:1px solid #405674;border-radius:5px;padding:2px 6px;color:white}.skip{background:#172940;color:#cce7ff;border:1px solid #4b6685;border-radius:7px;padding:7px 10px;font-weight:800;cursor:pointer}.warning{color:#ff8c9a}@media(max-width:650px){header{align-items:start;flex-direction:column}.stats{justify-content:start}.below{align-items:start;flex-direction:column}}
+.frame{background:linear-gradient(145deg,#142238,#0b1422);border:1px solid #304762;border-radius:18px;padding:10px;box-shadow:0 25px 80px #0009}.stage{position:relative;overflow:hidden;border-radius:10px;background:#070d16}canvas{display:block;width:100%;height:auto;touch-action:none}.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#07101be8;backdrop-filter:blur(6px);padding:20px;text-align:center}.overlay.hidden{display:none}.modal{max-width:510px}.modal h2{font-size:clamp(24px,5vw,38px);margin:5px 0 9px;letter-spacing:.05em}.modal p{color:#b5c7dc;line-height:1.55;margin:0 0 16px}.action{border:0;border-radius:9px;padding:12px 22px;background:var(--red);color:#210911;font-weight:950;letter-spacing:.1em;cursor:pointer}.mode{border:1px solid #4b6685;background:#172940;color:#dcecff;padding:10px 13px;border-radius:8px;font-weight:850;cursor:pointer}.mode.primary{background:#43d99a;color:#061b14;border-color:#43d99a}.mode-row{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0}.admin{position:absolute;z-index:4;right:12px;top:12px;width:min(260px,calc(100% - 24px));padding:13px;background:#101b2bef;border:1px solid #587391;border-radius:12px;box-shadow:0 12px 40px #000b}.admin[hidden]{display:none}.admin h3{margin:0 0 8px;font-size:13px;letter-spacing:.13em}.admin button{width:100%;margin:4px 0;padding:9px;border:1px solid #435c7b;border-radius:8px;background:#1a2a40;color:#eaf5ff;font-weight:800;cursor:pointer}.admin button.active{background:#164b43;border-color:#4fe0ad}.admin small{display:block;color:#9eb1c9;line-height:1.45;margin-top:7px}.below{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:11px 2px 0;color:#91a6c0;font-size:12px}.keys kbd{background:#17263b;border:1px solid #405674;border-radius:5px;padding:2px 6px;color:white}.skip{background:#172940;color:#cce7ff;border:1px solid #4b6685;border-radius:7px;padding:7px 10px;font-weight:800;cursor:pointer}.warning{color:#ff8c9a}
+.keymat-wrap{display:flex;align-items:center;justify-content:center;gap:14px;margin:14px auto 2px;flex-wrap:wrap}
+.keymat-label{font-size:10px;letter-spacing:.18em;color:#8ea8c5;font-weight:900}
+.keymat{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,42px);gap:6px;touch-action:none;user-select:none}
+.keycap{border:1px solid #405a79;border-bottom-width:4px;border-radius:9px;background:linear-gradient(145deg,#203650,#111e30);color:#e9f5ff;font-size:16px;font-weight:950;cursor:pointer;transition:background .07s,border-color .07s,transform .07s,box-shadow .07s}
+.keycap[data-code="KeyW"]{grid-column:2;grid-row:1}.keycap[data-code="KeyA"]{grid-column:1;grid-row:2}.keycap[data-code="KeyS"]{grid-column:2;grid-row:2}.keycap[data-code="KeyD"]{grid-column:3;grid-row:2}
+.keycap.active{background:#ff5268;border-color:#ffb1bb;color:#210811;transform:translateY(3px);box-shadow:0 0 18px #ff526899;border-bottom-width:1px}
+.keycap.tas-active{background:#43d99a;border-color:#b5ffe1;color:#062016;box-shadow:0 0 20px #43d99a99}
+@media(max-width:650px){header{align-items:start;flex-direction:column}.stats{justify-content:start}.below{align-items:start;flex-direction:column}}{header{align-items:start;flex-direction:column}.stats{justify-content:start}.below{align-items:start;flex-direction:column}}
 </style>
 </head>
 <body><main>
@@ -16,6 +24,12 @@ main{width:min(980px,100%)}header{display:flex;justify-content:space-between;ali
 <section class="admin" id="admin" hidden><h3>REDLINE DEBUG</h3><button id="noclip">NO-CLIP: OFF</button><button id="tas">RUN VERIFIED TAS</button><button id="closeAdmin">CLOSE</button><small>Ctrl+A toggles this panel. TAS follows the stored route using the same movement, rail and hazard rules. No-clip is for debugging only.</small></section>
 <div class="overlay" id="overlay"><div class="modal"><div class="eyebrow">One route. No shortcuts.</div><h2 id="headline">CHOOSE INFINITE</h2><p id="message">HPP generates a solvable route first. The level is then built around that route, with timed hazards, precision turns and a checkpoint.</p><div class="mode-row"><button class="mode primary" id="infinite">INFINITE MODE</button></div><p id="modeNote">Complete 100 campaign levels, then continue into endless generated levels.</p><button class="action" id="start" hidden>START LEVEL 1</button></div></div>
 </div></div>
+<div class="keymat-wrap"><div class="keymat-label">LIVE KEYMAT</div><div class="keymat" id="keymat" aria-label="Clickable WASD controls">
+<button class="keycap" data-code="KeyW" type="button">W</button>
+<button class="keycap" data-code="KeyA" type="button">A</button>
+<button class="keycap" data-code="KeyS" type="button">S</button>
+<button class="keycap" data-code="KeyD" type="button">D</button>
+</div><div class="keymat-label" id="keymatStatus">KEYS IDLE</div></div>
 <div class="below"><div class="keys">MOVE <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> <span class="warning">· WRONG INPUT RESTARTS</span></div><div>Timed hazards · precision rail · 9-click checkpoint <button class="skip" id="skip">SKIP TO ENDLESS</button></div></div>
 </main>
 <script>
@@ -30,6 +44,16 @@ const TYPES=[
  ['GRAVITY WELL','⊛','#9b83ff',1.66,.15],['MAGNETIC SWEEP','⌁','#67e0c1',1.52,.13],['FROST SHARD','❄','#82dfff',1.36,.12],['RIFT GATE','▣','#dc83ff',1.76,.14],['KILL SWITCH','⌑','#ff5268',1.22,.12]
 ];
 let level=1,deaths=0,seed=0x5245444c,maze=[],path=[],player={x:1.5,y:1.5},hazards=[],shards=[],turns=[],rail=0,clock=0,started=false,infinite=false,noClip=false,tas=false,tasIndex=0,keys=new Set(),clicks=[],cpsDone=false,cpsAt=0,acc=0,last=0,toast='',toastUntil=0;
+const keymatButtons=[...document.querySelectorAll('.keycap')];
+let tasKey='';
+function paintKey(code,on,source='human'){
+ const el=keymatButtons.find(b=>b.dataset.code===code);if(!el)return;
+ el.classList.toggle('active',on&&source==='human');el.classList.toggle('tas-active',on&&source==='tas');
+ if(on)$('keymatStatus').textContent=source==='tas'?'TAS PRESSING '+code.slice(-1):'KEY '+code.slice(-1)+' PRESSED';
+ else if(!keymatButtons.some(b=>b.classList.contains('active')||b.classList.contains('tas-active')))$('keymatStatus').textContent='KEYS IDLE';
+}
+function clearKeymat(){for(const b of keymatButtons)b.classList.remove('active','tas-active');$('keymatStatus').textContent='KEYS IDLE';tasKey=''}
+
 let rand=()=>Math.random();
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function difficulty(){const n=Math.max(0,level-1);return{rail:Math.max(.19,.285-Math.min(n,32)*.0028),speed:4.15+Math.min(n,40)*.018,window:Math.max(.68,1-Math.min(n,35)*.009),period:Math.max(.72,1-Math.min(n,45)*.006),hazards:Math.min(20,Math.max(4,Math.floor(5+Math.min(n,30)*.5)))}}
@@ -57,7 +81,7 @@ function blocked(x,y){if(noClip)return false;if(!onRail(x,y))return true;const c
 function advanceRail(){while(rail<path.length-1&&Math.hypot(player.x-(path[rail+1].x+.5),player.y-(path[rail+1].y+.5))<.22)rail++;for(const t of turns)if(rail>=t.index)t.passed=true;$('progress').textContent=Math.floor(rail/(path.length-1)*100)+'%'}
 function isOpen(h){if(h.locked)return true;const phase=((clock/ h.period+h.phase)%1+1)%1;return phase<h.open}
 function nearHazard(x,y){return hazards.find(h=>!h.passed&&Math.hypot(x-h.x,y-h.y)<h.r+PLAYER_R)}
-function restart(msg){if(!started)return;deaths++;started=false;generate();$('deaths').textContent=deaths;show('RUN RESET',msg,'RETRY')}
+function restart(msg){if(!started)return;deaths++;started=false;keys.clear();clearKeymat();generate();$('deaths').textContent=deaths;show('RUN RESET',msg,'RETRY')}
 function show(title,msg,button){$('headline').textContent=title;$('message').textContent=msg;$('start').textContent=button;$('start').hidden=false;$('overlay').classList.remove('hidden')}
 function begin(){keys.clear();started=true;last=performance.now();acc=0;$('overlay').classList.add('hidden')}
 function move(dx,dy,dt){
@@ -82,11 +106,13 @@ function tick(dt){
  if(tas&&!cpsDone&&rail>=cpsAt)cpsDone=true;
  let dx=0,dy=0;
  if(tas){
-  const target=path[tasIndex+1];if(!target){tas=false}
+  const target=path[tasIndex+1];if(!target){tas=false;clearKeymat()}
   else{
    const h=hazards.find(z=>!z.passed&&z.index===tasIndex+1);
-   if(h&&!h.locked){if(isOpen(h)){h.locked=true;h.committed=true}else return}
+   if(h&&!h.locked){if(isOpen(h)){h.locked=true;h.committed=true}else{if(tasKey){paintKey(tasKey,false,'tas');tasKey=''}return}}
    dx=target.x+.5-player.x;dy=target.y+.5-player.y;
+   const nextKey=Math.abs(dx)>Math.abs(dy)?(dx>0?'KeyD':'KeyA'):(dy>0?'KeyS':'KeyW');
+   if(tasKey!==nextKey){if(tasKey)paintKey(tasKey,false,'tas');tasKey=nextKey;paintKey(tasKey,true,'tas')}
    if(Math.hypot(dx,dy)<.025){player.x=target.x+.5;player.y=target.y+.5;tasIndex++;dx=0;dy=0}
   }
  }else for(const code of keys){const v=DIRS[code];if(v){dx+=v[0];dy+=v[1]}}
@@ -112,16 +138,20 @@ function draw(){
  if(!cpsDone&&rail>=cpsAt){ctx.fillStyle='#ffe07b';ctx.font='bold 17px system-ui';ctx.fillText('CLICK 9 TIMES IN 1 SECOND',18,28)}
  if(toast&&clock<toastUntil){ctx.fillStyle='#4be0a7';ctx.font='bold 16px system-ui';ctx.fillText(toast,18,52)}
 }
-function buildTas(){noClip=false;$('noclip').textContent='NO-CLIP: OFF';$('noclip').classList.remove('active');tas=true;tasIndex=0;keys.clear();begin();$('admin').hidden=true}
+function buildTas(){noClip=false;$('noclip').textContent='NO-CLIP: OFF';$('noclip').classList.remove('active');keys.clear();clearKeymat();tas=true;tasIndex=0;begin();$('admin').hidden=true}
 function loop(now){let elapsed=Math.min(.1,(now-last)/1000||0);last=now;if(started){acc+=elapsed;let n=0;while(acc>=STEP&&n++<18){tick(STEP);acc-=STEP;if(!started)break}}draw();requestAnimationFrame(loop)}
 $('infinite').addEventListener('click',()=>{infinite=true;level=1;deaths=0;seed=0x5245444c;generate();$('infinite').hidden=true;$('modeNote').textContent='Campaign levels 1–100, followed by endless procedural levels.';show('INFINITE READY','The difficulty curve starts readable, then tightens gradually. No random difficulty spikes.','START LEVEL 1')});
 $('start').addEventListener('click',()=>{if(level>100&&level===101){}begin()});
 $('skip').addEventListener('click',()=>{if(!infinite){$('headline').textContent='PICK INFINITE FIRST';$('message').textContent='Choose Infinite Mode before skipping.';return}level=101;generate();show('ENDLESS MODE','Procedural levels are now active.','START ENDLESS')});
 $('noclip').addEventListener('click',()=>{noClip=!noClip;$('noclip').textContent='NO-CLIP: '+(noClip?'ON':'OFF');$('noclip').classList.toggle('active',noClip)});
 $('tas').addEventListener('click',buildTas);$('closeAdmin').addEventListener('click',()=>$('admin').hidden=true);
-window.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key.toLowerCase()==='a'){e.preventDefault();$('admin').hidden=!$('admin').hidden;return}if(!started)return;if(DIRS[e.code]){e.preventDefault();keys.add(e.code)}else{e.preventDefault();restart('Only WASD or the arrow keys are allowed.')}});
-window.addEventListener('keyup',e=>{if(DIRS[e.code])keys.delete(e.code)});
-window.addEventListener('blur',()=>{if(started)restart('Window focus lost. Try again.')});
+window.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key.toLowerCase()==='a'){e.preventDefault();$('admin').hidden=!$('admin').hidden;return}if(!started)return;if(DIRS[e.code]){e.preventDefault();keys.add(e.code);paintKey(e.code,true)}else{e.preventDefault();restart('Only WASD or the arrow keys are allowed.')}});
+window.addEventListener('keyup',e=>{if(DIRS[e.code]){keys.delete(e.code);paintKey(e.code,false)}});
+window.addEventListener('blur',()=>{if(started)restart('Window focus lost. Try again.');keys.clear();clearKeymat()});
+$('keymat').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-code]');if(!b||!started||tas)return;e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.code);paintKey(b.dataset.code,true)});
+$('keymat').addEventListener('pointerup',e=>{const b=e.target.closest('[data-code]');if(!b)return;keys.delete(b.dataset.code);paintKey(b.dataset.code,false)});
+$('keymat').addEventListener('pointercancel',()=>{for(const b of keymatButtons){keys.delete(b.dataset.code);paintKey(b.dataset.code,false)}});
+
 canvas.addEventListener('pointerdown',clickGate);window.addEventListener('contextmenu',e=>e.preventDefault());
 generate();requestAnimationFrame(loop);
 })();</script></body></html>
