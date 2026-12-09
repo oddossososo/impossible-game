@@ -135,7 +135,20 @@ function update(dt){
  if(!cpsPassed&&railProgress>=cpsCheckpoint&&!tasRunning)return;
  if(tasRunning&&!cpsPassed&&railProgress>=cpsCheckpoint){cpsClicks=Array(cpsRequired).fill(performance.now());cpsPassed=true;}
  let dx=0,dy=0;
- if(tasRunning){const target=tasPath[tasIndex];if(!target){tasRunning=false}else{const h=hazardAt(target.x,target.y);if(h&&!hazardOpen(h)){dx=0;dy=0}else{dx=Math.sign(target.x-player.x);dy=Math.sign(target.y-player.y);}}}
+ if(tasRunning){
+  const target=tasPath[tasIndex];
+  if(!target){tasRunning=false}
+  else{
+   const h=hazardAt(target.x,target.y);
+   // TAS waits outside until OPEN, then commits to the crossing. The hazard
+   // stays OPEN for the full crossing, matching the player's landing-lock rule.
+   if(h&&!h.locked){
+    if(hazardOpen(h))h.locked=true;
+    else{dx=0;dy=0;}
+   }
+   if(!h||h.locked){dx=Math.sign(target.x-player.x);dy=Math.sign(target.y-player.y);}
+  }
+ }
  else{
    // Resolve held keys by physical key code; opposite keys cancel cleanly.
    for(const code of keys){const d=codeDirs[code];if(d){dx+=d[0];dy+=d[1]}}
