@@ -84,14 +84,16 @@ function chooseInfinite(){infiniteMode=true;level=1;restarts=0;runSeed=0x5245444
 $('infiniteChoice').addEventListener('click',chooseInfinite);
 $('difficultyChoices').addEventListener('click',e=>{const b=e.target.closest('button[data-difficulty]');if(!b)return;$('message').textContent='NO. You must pick INFINITE.';$('headline').textContent='WRONG MODE';$('modeNote').textContent='Easy, Medium and Hard are unavailable. Infinite is the only mode.'});
 $('skipInfinite').addEventListener('click',()=>{if(!infiniteMode){$('headline').textContent='PICK INFINITE FIRST';$('message').textContent='No. You must pick Infinite.';return}level=101;runSeed=0x494e4649;generate();restarts=0;started=true;menuMode=false;keys.clear();$('overlay').classList.add('hidden');last=performance.now();});
+const codeDirs={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]};
 window.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();
  if(e.ctrlKey&&k==='a'){e.preventDefault();$('adminPanel').hidden=!$('adminPanel').hidden;return}
  if(!started)return;
- if(keyDirs[k]){e.preventDefault();keys.add(k);return}
+ if(codeDirs[e.code]){e.preventDefault();keys.add(e.code);return}
  e.preventDefault();restart('Wrong input detected. Only WASD or the arrow keys are allowed.');
 });
-window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+window.addEventListener('keyup',e=>{if(codeDirs[e.code])keys.delete(e.code);});
+
 window.addEventListener('blur',()=>{if(started)restart('Focus lost. Keep the game in control and try again.')});
 // Mouse is permitted but deliberately has no gameplay controls. UI buttons still work normally.
 window.addEventListener('contextmenu',e=>e.preventDefault());
@@ -128,12 +130,18 @@ function update(dt){
  if(tasRunning&&!cpsPassed&&railProgress>=cpsCheckpoint){cpsClicks=Array(cpsRequired).fill(performance.now());cpsPassed=true;}
  let dx=0,dy=0;
  if(tasRunning){const target=tasPath[tasIndex];if(!target){tasRunning=false}else{const h=hazardAt(target.x,target.y);if(h&&!hazardOpen(h)){dx=0;dy=0}else{dx=Math.sign(target.x-player.x);dy=Math.sign(target.y-player.y);}}}
- else{for(const k of keys){const d=keyDirs[k];if(d){dx+=d[0];dy+=d[1]}}}
+ else{
+   // Resolve held keys by physical key code; opposite keys cancel cleanly.
+   for(const code of keys){const d=codeDirs[code];if(d){dx+=d[0];dy+=d[1]}}
+   // Keep diagonal movement normalized, but never let duplicate WASD/arrow inputs stack.
+ }
  if(dx||dy){const mag=Math.hypot(dx,dy);dx/=mag;dy/=mag;const speed=4.65+Math.min(level*.13,1.6),step=speed*dt;
   const target=tasRunning?tasPath[tasIndex]:null;
   let nx=player.x+dx*step,ny=player.y+dy*step;
   if(target){if(Math.abs(target.x-player.x)<step)nx=target.x;if(Math.abs(target.y-player.y)<step)ny=target.y;}
-  const nextX=!blocked(nx,player.y)?nx:player.x,nextY=!blocked(player.x,ny)?ny:player.y;
+  // Resolve horizontal then vertical collision against the updated position.
+  const nextX=!blocked(nx,player.y)?nx:player.x;
+  const nextY=!blocked(nextX,ny)?ny:player.y;
   const hitX=hazardAt(nextX,player.y),hitY=hazardAt(nextX,nextY);
   if((!hitX||hazardOpen(hitX))&&(!hitY||hazardOpen(hitY))){player.x=nextX;player.y=nextY;}
   for(const h of hazards)if(!h.passed&&Math.hypot(player.x-h.x,player.y-h.y)<.20&&hazardOpen(h))h.passed=true;
