@@ -41,7 +41,7 @@ function generate(){
  $('level').textContent=level;$('shards').textContent='0/'+shards.length;$('deaths').textContent=restarts;
 }
 function blocked(x,y){
- if(noClip||tasRunning)return false;
+ if(noClip)return false;
  const r=PLAYER_R;
  return [[x-r,y-r],[x+r,y-r],[x-r,y+r],[x+r,y+r]].some(([px,py])=>maze[Math.floor(py)]?.[Math.floor(px)]!==0);
 }
@@ -64,27 +64,38 @@ window.addEventListener('pointerdown',e=>{if(e.target.closest('#adminPanel'))ret
 window.addEventListener('contextmenu',e=>e.preventDefault());
 function collect(){for(const s of shards)if(!s.got&&Math.hypot(player.x-(s.x+.5),player.y-(s.y+.5))<.31){s.got=true;$('shards').textContent=shards.filter(q=>q.got).length+'/'+shards.length}}
 function sentryPosition(h){const q=(Math.sin(h.t*Math.PI*2)+1)/2;return{x:h.x1+(h.x2-h.x1)*q,y:h.y1+(h.y2-h.y1)*q}}
-function cellPath(sx,sy,tx,ty){
+function pointSegmentDistance(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy;const t=l?Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/l)):0;return Math.hypot(px-(x1+t*dx),py-(y1+t*dy))}
+function guardedCell(x,y){return guards.some(h=>pointSegmentDistance(x+.5,y+.5,h.x1,h.y1,h.x2,h.y2)<.39)}
+function cellPath(sx,sy,tx,ty,avoidGuards=false){
  const startX=Math.floor(sx),startY=Math.floor(sy),goalX=tx,goalY=ty,queue=[[startX,startY]],prev=new Map(),key=(x,y)=>x+','+y;
  prev.set(key(startX,startY),null);
- for(let i=0;i<queue.length;i++){const [x,y]=queue[i];if(x===goalX&&y===goalY)break;for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]]){const nx=x+dx,ny=y+dy,k=key(nx,ny);if(nx<0||ny<0||nx>=COLS||ny>=ROWS||maze[ny][nx]!==0||prev.has(k))continue;prev.set(k,key(x,y));queue.push([nx,ny])}}
+ for(let i=0;i<queue.length;i++){const [x,y]=queue[i];if(x===goalX&&y===goalY)break;for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]]){const nx=x+dx,ny=y+dy,k=key(nx,ny);if(nx<0||ny<0||nx>=COLS||ny>=ROWS||maze[ny][nx]!==0||prev.has(k)||(avoidGuards&&!(nx===goalX&&ny===goalY)&&guardedCell(nx,ny)))continue;prev.set(k,key(x,y));queue.push([nx,ny])}}
  const end=key(goalX,goalY);if(!prev.has(end))return [];
  const out=[];let at=end;while(at){const [x,y]=at.split(',').map(Number);out.push({x:x+.5,y:y+.5});at=prev.get(at)}return out.reverse();
 }
 function buildTas(){
  tasPath=[];let x=player.x,y=player.y;
  const remaining=shards.filter(s=>!s.got);
- while(remaining.length){let best=-1,bestPath=null,bestLen=Infinity;for(let i=0;i<remaining.length;i++){const p=cellPath(x,y,remaining[i].x,remaining[i].y);if(p.length&&p.length<bestLen){best=i;bestPath=p;bestLen=p.length}}
+ while(remaining.length){let best=-1,bestPath=null,bestLen=Infinity;for(let i=0;i<remaining.length;i++){const p=cellPath(x,y,remaining[i].x,remaining[i].y,true).length?cellPath(x,y,remaining[i].x,remaining[i].y,true):cellPath(x,y,remaining[i].x,remaining[i].y);if(p.length&&p.length<bestLen){best=i;bestPath=p;bestLen=p.length}}
   if(best<0)break;tasPath.push(...bestPath);x=remaining[best].x+.5;y=remaining[best].y+.5;remaining.splice(best,1);
  }
- const exitPath=cellPath(x,y,COLS-2,ROWS-2);tasPath.push(...exitPath);tasIndex=0;tasRunning=tasPath.length>0;keys.clear();
+ const exitPath=cellPath(x,y,COLS-2,ROWS-2,true).length?cellPath(x,y,COLS-2,ROWS-2,true):cellPath(x,y,COLS-2,ROWS-2);tasPath.push(...exitPath);tasIndex=0;tasRunning=tasPath.length>0;keys.clear();
 }
 $('noclipBtn').addEventListener('click',()=>{noClip=!noClip;$('noclipBtn').textContent='NO-CLIP: '+(noClip?'ON':'OFF');$('noclipBtn').classList.toggle('active',noClip)});
-$('autobeatBtn').addEventListener('click',()=>{if(!started)start();buildTas();$('adminPanel').hidden=true});
+$('autobeatBtn').addEventListener('click',()=>{noClip=false;$('noclipBtn').textContent='NO-CLIP: OFF';$('noclipBtn').classList.remove('active');if(!started)start();buildTas();$('adminPanel').hidden=true});
 $('adminClose').addEventListener('click',()=>{$('adminPanel').hidden=true});
 function update(dt){
  if(tasRunning){
-  const target=tasPath[tasIndex];if(!target){tasRunning=false}else{const dx=target.x-player.x,dy=target.y-player.y,d=Math.hypot(dx,dy),step=10.5*dt;if(d<=step+.025){player.x=target.x;player.y=target.y;tasIndex++;collect();if(tasIndex>=tasPath.length)tasRunning=false}else{player.x+=dx/d*step;player.y+=dy/d*step}}
+  const target=tasPath[tasIndex];if(!target){tasRunning=false}else{
+   const dx=target.x-player.x,dy=target.y-player.y,d=Math.hypot(dx,dy),speed=4.65+Math.min(level*.13,1.6),step=Math.min(d,speed*dt);
+   // TAS uses the exact normal movement speed and collision checks.
+   const nx=player.x+(d?dx/d*step:0),ny=player.y+(d?dy/d*step:0);
+   const duration=speed?step/speed:0;let hazard=false;
+   for(const h of guards){for(let t=0;t<=duration+.001;t+=.04){const q=(h.t+t*h.speed)%1,u=(Math.sin(q*Math.PI*2)+1)/2,hx=h.x1+(h.x2-h.x1)*u,hy=h.y1+(h.y2-h.y1)*u;if(pointSegmentDistance(hx,hy,player.x,player.y,nx,ny)<h.r+PLAYER_R+.055){hazard=true;break}}if(hazard)break}
+   if(!hazard){const mx=player.x+(d?dx/d*step:0);if(!blocked(mx,player.y)){player.x=mx;if(!blocked(player.x,ny))player.y=ny}
+    if(Math.hypot(target.x-player.x,target.y-player.y)<.025){player.x=target.x;player.y=target.y;tasIndex++;collect();if(tasIndex>=tasPath.length)tasRunning=false}
+   }
+  }
  }else{
  let dx=0,dy=0;
  for(const k of keys){const d=keyDirs[k];if(d){dx+=d[0];dy+=d[1]}}
@@ -94,7 +105,7 @@ function update(dt){
  }
  }
  collect();
- for(const h of guards){h.t=(h.t+dt*h.speed)%1;const p=sentryPosition(h);if(!noClip&&!tasRunning&&Math.hypot(p.x-player.x,p.y-player.y)<h.r+PLAYER_R+.045){restart('A sentry caught you. The timing window is tiny—wait for the right moment.');return}}
+ for(const h of guards){h.t=(h.t+dt*h.speed)%1;const p=sentryPosition(h);if(!noClip&&Math.hypot(p.x-player.x,p.y-player.y)<h.r+PLAYER_R+.045){restart('A sentry caught you. The timing window is tiny—wait for the right moment.');return}}
  if(player.x>COLS-1.82&&player.y>ROWS-1.82&&shards.every(s=>s.got)){tasRunning=false;tasPath=[];
   if(level>=10){won=true;started=false;show('MAZE CONQUERED','All 10 precision mazes cleared. Perfect run complete.','PLAY AGAIN')}
   else{level++;generate();keys.clear();tasPath=[];tasRunning=false;started=false;show('LEVEL '+level,'Fresh maze generated. The sentries are faster now.','NEXT LEVEL')}
