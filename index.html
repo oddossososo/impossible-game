@@ -91,6 +91,7 @@ function tick(dt){
   }
  }else for(const code of keys){const v=DIRS[code];if(v){dx+=v[0];dy+=v[1]}}
  if(dx||dy)move(dx,dy,dt);
+ if(tas){const reached=path[tasIndex+1];if(reached&&Math.hypot(player.x-(reached.x+.5),player.y-(reached.y+.5))<.025){player.x=reached.x+.5;player.y=reached.y+.5;tasIndex++}}
  advanceRail();collect();hazardStep();if(!started)return;
  if(tas&&tasIndex>=path.length-1)tas=false;
  if(rail>=path.length-1&&shards.every(s=>s.got)&&cpsDone){level++;if(level===101){show('CAMPAIGN CLEARED','100 HPP levels complete. Endless generated levels are now unlocked.','CONTINUE')}else show(level===102?'ENDLESS MODE':'LEVEL '+level,'New route generated. The difficulty curve adjusts rail width, hazard density and timing gradually.','NEXT LEVEL');started=false;generate()}
