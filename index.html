@@ -43,7 +43,7 @@ function generate(){
  }
  guards=guards.slice(0,Math.min(3+Math.floor(level/2),10));
  // Keep every sentry patrol outside the hidden solution corridor.
- guards=guards.filter(h=>hppPath.every(p=>pointSegmentDistance(p.x+.5,p.y+.5,h.x1,h.y1,h.x2,h.y2)>.88));
+ guards=guards.filter(h=>hppPath.every(p=>pointSegmentDistance(p.x+.5,p.y+.5,h.x1,h.y1,h.x2,h.y2)>1.15));
  $('level').textContent=level;$('shards').textContent='0/'+shards.length;$('deaths').textContent=restarts;
 }
 function findCellPath(sx,sy,tx,ty){
@@ -75,7 +75,7 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 window.addEventListener('blur',()=>{if(started)restart('Focus lost. Keep the game in control and try again.')});
-window.addEventListener('pointerdown',e=>{if(e.target.closest('#adminPanel'))return;if(started){e.preventDefault();restart('Mouse or touch input detected. This run requires keyboard-only movement.')}},true);
+window.addEventListener('pointerdown',e=>{if(e.target.closest('#adminPanel')||e.target.closest('#skipInfinite'))return;if(started){e.preventDefault();restart('Mouse or touch input detected. This run requires keyboard-only movement.')}},true);
 window.addEventListener('contextmenu',e=>e.preventDefault());
 function collect(){for(const s of shards)if(!s.got&&Math.hypot(player.x-(s.x+.5),player.y-(s.y+.5))<.31){s.got=true;$('shards').textContent=shards.filter(q=>q.got).length+'/'+shards.length}}
 function sentryPosition(h){const q=(Math.sin(h.t*Math.PI*2)+1)/2;return{x:h.x1+(h.x2-h.x1)*q,y:h.y1+(h.y2-h.y1)*q}}
