@@ -96,7 +96,7 @@ function collect(){for(const s of shards)if(!s.got&&Math.hypot(player.x-s.x,play
 function hazardStep(){
  if(noClip)return;
  for(const h of hazards){if(h.passed)continue;const touching=Math.hypot(player.x-h.x,player.y-h.y)<h.r+PLAYER_R;
-  if(touching){if(isOpen(h)){h.locked=true;h.entered=true}else{restart(h.name+' was in DANGER. Contact is fatal.');return}}
+  if(touching){if(isOpen(h)||(tas&&h.locked&&h.committed)){h.locked=true;h.entered=true}else{restart(h.name+' was in DANGER. Contact is fatal.');return}}
   else if(h.locked&&h.entered){h.locked=false;h.committed=false;h.passed=true}
  }
 }
@@ -112,7 +112,7 @@ function tick(dt){
  if(tas){
   const target=path[tasIndex+1];if(!target){tas=false;clearKeymat()}
   else{
-   const h=hazards.find(z=>!z.passed&&z.index===tasIndex+1);
+   const h=hazards.find(z=>!z.passed&&z.index>=tasIndex+1&&z.index<=tasIndex+2);
    if(h&&!h.locked){if(isOpen(h)){h.locked=true;h.committed=true}else{if(tasKey){paintKey(tasKey,false,'tas');tasKey=''}return}}
    dx=target.x+.5-player.x;dy=target.y+.5-player.y;
    const nextKey=Math.abs(dx)>Math.abs(dy)?(dx>0?'KeyD':'KeyA'):(dy>0?'KeyS':'KeyW');
