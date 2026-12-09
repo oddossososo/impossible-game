@@ -47,7 +47,7 @@ function generate(){
  player={x:path[0].x+.5,y:path[0].y+.5};rail=0;tas=false;tasIndex=0;keys.clear();cpsDone=false;clicks=[];cpsAt=Math.max(4,Math.floor(path.length*.53));
  turns=[];for(let i=1;i<path.length-1;i++){const a=path[i-1],b=path[i],c=path[i+1];if(b.x-a.x!==c.x-b.x||b.y-a.y!==c.y-b.y)turns.push({x:b.x+.5,y:b.y+.5,index:i,passed:false})}
  const d=difficulty(),usable=path.map((p,i)=>({p,i})).filter(o=>o.i>2&&o.i<path.length-3);hazards=[];
- const count=Math.min(d.hazards,usable.length);for(let n=0;n<count;n++){const slot=Math.floor((n+1)*(usable.length-1)/(count+1)),o=usable[slot],spec=TYPES[n%TYPES.length];hazards.push({name:spec[0],glyph:spec[1],color:spec[2],period:spec[3]*d.period,open:spec[4]*d.window,phase:rand(),x:o.p.x+.5,y:o.p.y+.5,index:o.i,r:.31,locked:false,passed:false})}
+ const count=Math.min(d.hazards,usable.length);for(let n=0;n<count;n++){const slot=Math.floor((n+1)*(usable.length-1)/(count+1)),o=usable[slot],spec=TYPES[n%TYPES.length];hazards.push({name:spec[0],glyph:spec[1],color:spec[2],period:spec[3]*d.period,open:spec[4]*d.window,phase:rand(),x:o.p.x+.5,y:o.p.y+.5,index:o.i,r:.31,locked:false,entered:false,committed:false,passed:false})}
  const shardCount=Math.min(5+Math.floor(level/5),9);shards=[];for(let i=1;i<=shardCount;i++){const ix=Math.max(1,Math.min(path.length-2,Math.floor(i*(path.length-1)/(shardCount+1))));const p=path[ix];if(!shards.some(s=>s.index===ix))shards.push({x:p.x+.5,y:p.y+.5,index:ix,got:false})}
  $('level').textContent=level;$('deaths').textContent=deaths;$('shards').textContent='0/'+shards.length;$('progress').textContent='0%';
 }
@@ -72,8 +72,8 @@ function collect(){for(const s of shards)if(!s.got&&Math.hypot(player.x-s.x,play
 function hazardStep(){
  if(noClip)return;
  for(const h of hazards){if(h.passed)continue;const touching=Math.hypot(player.x-h.x,player.y-h.y)<h.r+PLAYER_R;
-  if(touching){if(isOpen(h))h.locked=true;else{restart(h.name+' was in DANGER. Contact is fatal.');return}}
-  else if(h.locked){h.locked=false;h.passed=true}
+  if(touching){if(isOpen(h)){h.locked=true;h.entered=true}else{restart(h.name+' was in DANGER. Contact is fatal.');return}}
+  else if(h.locked&&h.entered){h.locked=false;h.committed=false;h.passed=true}
  }
 }
 function tick(dt){
@@ -85,7 +85,7 @@ function tick(dt){
   const target=path[tasIndex+1];if(!target){tas=false}
   else{
    const h=hazards.find(z=>!z.passed&&z.index===tasIndex+1);
-   if(h&&!h.locked){if(isOpen(h))h.locked=true;else return}
+   if(h&&!h.locked){if(isOpen(h)){h.locked=true;h.committed=true}else return}
    dx=target.x+.5-player.x;dy=target.y+.5-player.y;
    if(Math.hypot(dx,dy)<.025){player.x=target.x+.5;player.y=target.y+.5;tasIndex++;dx=0;dy=0}
   }
