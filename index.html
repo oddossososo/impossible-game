@@ -10,7 +10,7 @@
 <body><main>
 <header><div><div class="sub">A precision maze challenge</div><h1>RED<span>LINE</span></h1></div><div class="stats"><div class="pill">LEVEL <b id="level">1</b></div><div class="pill">SHARDS <b id="shards">0/0</b></div><div class="pill">RESTARTS <b id="deaths">0</b></div></div></header>
 <div class="frame"><div class="canvas-wrap"><canvas id="game" width="900" height="660" aria-label="Redline precision maze game"></canvas><section class="admin" id="adminPanel" hidden><h3>REDLINE ADMIN</h3><button id="noclipBtn">NO-CLIP: OFF</button><button id="autobeatBtn">AUTOBEAT TAS</button><button class="close" id="adminClose">CLOSE PANEL</button><small>Ctrl + A toggles this panel. No-clip is a debug override; TAS follows the hidden rail with normal collision. Purple pins mark mandatory precision turns.</small></section><div class="overlay" id="overlay"><div class="modal"><div class="sub">No mouse. No mercy. No mistakes.</div><h2 id="headline">CHOOSE YOUR RUN</h2><p id="message">Pick a difficulty to see the rules.</p><div class="mode-row" id="difficultyChoices"><button data-difficulty="Easy">EASY</button><button data-difficulty="Medium">MEDIUM</button><button data-difficulty="Hard">HARD</button></div><div class="mode-row"><button class="primary" id="infiniteChoice">INFINITE</button></div><p id="modeNote">The first 100 levels are fixed, built-in HPP challenges. After that, HPP generates endless levels.</p><button class="action" id="start" hidden>START RUN</button></div></div></div></div>
-<div class="below"><div class="keys">ONLY <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> <span class="warning">· ANY MOUSE INPUT = RESTART</span></div><div>Rail-locked HPP · precision turn pins · real collision physics <button class="skip-infinite" id="skipInfinite">SKIP TO INFINITE</button></div></div>
+<div class="below"><div class="keys">ONLY <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> <span class="warning">· MOUSE DOES NOTHING IN GAMEPLAY</span></div><div>Rail-locked HPP · precision turn pins · real collision physics <button class="skip-infinite" id="skipInfinite">SKIP TO INFINITE</button></div></div>
 </main>
 <script>
 (()=> {
@@ -83,7 +83,7 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 window.addEventListener('blur',()=>{if(started)restart('Focus lost. Keep the game in control and try again.')});
-window.addEventListener('pointerdown',e=>{if(e.target.closest('#adminPanel')||e.target.closest('#skipInfinite'))return;if(started){e.preventDefault();restart('Mouse or touch input detected. This run requires keyboard-only movement.')}},true);
+// Mouse is permitted but deliberately has no gameplay controls. UI buttons still work normally.
 window.addEventListener('contextmenu',e=>e.preventDefault());
 function collect(){for(const s of shards)if(!s.got&&Math.hypot(player.x-(s.x+.5),player.y-(s.y+.5))<.31){s.got=true;$('shards').textContent=shards.filter(q=>q.got).length+'/'+shards.length}}
 function sentryPosition(h){const q=(Math.sin(h.t*Math.PI*2)+1)/2;return{x:h.x1+(h.x2-h.x1)*q,y:h.y1+(h.y2-h.y1)*q}}
