@@ -142,11 +142,15 @@ function update(dt){
   // Resolve horizontal then vertical collision against the updated position.
   const nextX=!blocked(nx,player.y)?nx:player.x;
   const nextY=!blocked(nextX,ny)?ny:player.y;
-  const hitX=hazardAt(nextX,player.y),hitY=hazardAt(nextX,nextY);
-  if((!hitX||hazardOpen(hitX))&&(!hitY||hazardOpen(hitY))){player.x=nextX;player.y=nextY;}
+  player.x=nextX;player.y=nextY;
   for(const h of hazards)if(!h.passed&&Math.hypot(player.x-h.x,player.y-h.y)<.20&&hazardOpen(h))h.passed=true;
-  if(!tasRunning){const hit=hazardAt(player.x,player.y);if(hit&&!hazardOpen(hit)){restart(hit.name+' closed the gap. Wait for its tiny safe window, then cross.');return;}}
   if(target&&Math.hypot(target.x-player.x,target.y-player.y)<.0001){player.x=target.x;player.y=target.y;tasIndex++;collect();if(tasIndex>=tasPath.length)tasRunning=false;}
+ }
+ // Waiting outside a hazard is safe. Touching one while it is in DANGER is fatal,
+ // including if the player stands still and its safe window closes.
+ if(!noClip){
+  const lethal=hazards.find(h=>!h.passed&&!hazardOpen(h)&&Math.hypot(player.x-h.x,player.y-h.y)<h.radius+PLAYER_R*.72);
+  if(lethal){restart(lethal.name+' hit you during DANGER. Wait outside until it shows OPEN.');return;}
  }
  collect();advanceRail();
  for(const h of guards){h.t=(h.t+dt*h.speed)%1;const p=sentryPosition(h);if(!noClip&&Math.hypot(p.x-player.x,p.y-player.y)<h.r+PLAYER_R+.045){restart('A sentry caught you. The timing window is tiny—wait for the right moment.');return}}
